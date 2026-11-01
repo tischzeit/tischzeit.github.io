@@ -2,7 +2,7 @@
 """Schreibt sw.js mit aktueller Dateiliste und Cache-Version (Hash über alle Dateien)."""
 import hashlib, json, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-files = ['index.html', 'styles.css', 'catalog.json', 'manifest.webmanifest']
+files = ['index.html', 'styles.css', 'catalog.json', 'tischzeit.webmanifest']
 files += sorted(str(p.relative_to(ROOT)) for p in (ROOT / 'src').glob('*.js'))
 files += sorted(str(p.relative_to(ROOT)) for p in (ROOT / 'assets').rglob('*') if p.is_file() and p.suffix in {'.webp', '.png', '.svg', '.woff'})
 h = hashlib.sha256()
