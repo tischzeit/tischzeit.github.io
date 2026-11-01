@@ -12,7 +12,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   // Code & Rezepte: erst Netz (damit Updates sofort ankommen), offline aus dem Cache
-  e.respondWith(fetch(e.request).then(r => {
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
     if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html'))));
