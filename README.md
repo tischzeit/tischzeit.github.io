@@ -1,7 +1,7 @@
 # Tischzeit
 
 Rezepte für Training und Alltag – mit Leicht-Versionen, Wochenplan, Einkaufsliste und Kochmodus.
-Läuft als installierbare Web-App (PWA) über GitHub Pages, komplett offline-fähig, ohne Konto und ohne Backend.
+Läuft als installierbare Web-App (PWA) unter https://tischzeit.github.io (GitHub Pages), komplett offline-fähig, ohne Konto und ohne Backend.
 Alle persönlichen Daten liegen lokal im Browser (IndexedDB).
 
 ## Aufbau
@@ -20,3 +20,6 @@ python3 tools/build_sw.py        # immer zuletzt, damit Geräte das Update laden
 
 ## Eigene Fotos statt Illustrationen
 Einfach `assets/food-21.webp` … `food-26.webp` ersetzen (Draufsicht, ca. 620 × 620 px), danach `tools/build_sw.py`.
+
+## Warum eine eigene Organisation?
+Auf `kodade-ui.github.io` liegt bereits Spielraum. Chrome auf Android hat Tischzeit dort als „bereits installiert“ gemeldet und die Installation verweigert, obwohl keine Tischzeit-App existierte. Mit eigener Domain gibt es keine Kollision, und die lokalen Daten beider Apps sind getrennt.
