@@ -225,7 +225,7 @@ function detail() {
       <section class="why">${icon('leaf')}<div><h3>Warum passt das?</h3><p>${esc(r.why)}</p></div></section>
       <section class="tip"><h3>Kleiner Tipp</h3><p>${esc(r.tip)}</p>${r.mealPrep ? '<p>Für später: zügig abkühlen, abgedeckt kalt stellen und innerhalb von 3 Tagen essen. Reis besonders schnell kühlen.</p>' : ''}</section>
       ${h ? `<p class="footnote">${h.count}× gekocht · zuletzt ${new Date(h.lastCooked).toLocaleDateString('de-DE')}</p>` : ''}
-      <p class="footnote">${/food-2[1-6]/.test(r.image) ? 'Illustration' : 'Fotografische Illustration'} · Serviervorschlag</p>
+      <p class="footnote">Illustration · Serviervorschlag</p>
     </div>
     <div class="add-bar">${b('startcook', 'Kochen', 'chef', 'secondary')}${p
       ? b('addweek', p.servings === servings && p.variant === variant ? 'In deiner Woche' : 'Woche aktualisieren', p.servings === servings && p.variant === variant ? 'check' : 'calendar', 'primary ' + (p.servings === servings && p.variant === variant ? 'done' : ''))

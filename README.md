@@ -10,7 +10,7 @@ Alle persönlichen Daten liegen lokal im Browser (IndexedDB).
 - `sw.js` – Service Worker für Offline-Betrieb (wird erzeugt)
 - `tools/build_catalog.py` – Quelle für neue Rezepte und Leicht-Varianten, prüft Nährwerte
 - `tools/build_sw.py` – schreibt `sw.js` mit neuer Cache-Version
-- `tools/illustrations.js` – zeichnet die Illustrationen `assets/food-21…26.webp`
+- `tools/art.js` + `tools/illustrations.js` – zeichnen alle Rezept-Illustrationen (`node tools/illustrations.js [rezept-id]`)
 
 ## Änderungen veröffentlichen
 ```
@@ -18,8 +18,8 @@ python3 tools/build_catalog.py   # nach Rezeptänderungen
 python3 tools/build_sw.py        # immer zuletzt, damit Geräte das Update laden
 ```
 
-## Eigene Fotos statt Illustrationen
-Einfach `assets/food-21.webp` … `food-26.webp` ersetzen (Draufsicht, ca. 620 × 620 px), danach `tools/build_sw.py`.
+## Bilder
+Alle Rezeptbilder sind gezeichnete Illustrationen im selben Stil. Neues Rezept → Komposition in `tools/illustrations.js` ergänzen, rendern, danach `tools/build_sw.py`.
 
 ## Warum eine eigene Organisation?
 Auf `kodade-ui.github.io` liegt bereits Spielraum. Chrome auf Android hat Tischzeit dort als „bereits installiert“ gemeldet und die Installation verweigert, obwohl keine Tischzeit-App existierte. Mit eigener Domain gibt es keine Kollision, und die lokalen Daten beider Apps sind getrennt.
