@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""Erzeugt catalog.json aus catalog_v1.json + Erweiterungen.
+
+Aufruf:  python3 tools/build_catalog.py
+Prüft dabei die Nährwerte aller Normal- und Leicht-Varianten.
+"""
+import json, copy, pathlib, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+src = json.loads((ROOT / 'tools' / 'catalog_v1.json').read_text())
+foods = src['foods']
+recipes = src['recipes']
+
+# ---------------------------------------------------------------- neue Zutaten
+def food(id, name, cat, unit, gpu, kcal, p, c, f):
+    foods[id] = {'id': id, 'name': name, 'category': cat, 'unit': unit, 'gramsPerUnit': gpu,
+                 'per100g': {'kcal': kcal, 'protein': p, 'carbs': c, 'fat': f}}
+
+food('coconutlight', 'Kokosmilch light', 'Trockenwaren', 'ml', 1, 75, 0.7, 1.5, 7)
+food('lentilpasta', 'Linsennudeln (trocken)', 'Trockenwaren', 'g', 1, 340, 25, 47, 2)
+food('fetalight', 'Feta light', 'Kühlregal', 'g', 1, 170, 18, 1, 10.5)
+food('cottage', 'Körniger Frischkäse', 'Kühlregal', 'g', 1, 95, 12.5, 2.5, 4.3)
+food('beeflean', 'Rinderhack mager (5 %)', 'Fleisch / Protein', 'g', 1, 125, 21, 0, 4.5)
+food('beefstrips', 'Rinderhüftsteak', 'Fleisch / Protein', 'g', 1, 115, 22, 0, 3)
+food('greenbeans', 'Grüne Bohnen (TK)', 'Obst & Gemüse', 'g', 1, 31, 1.8, 5, 0.2)
+food('ginger', 'Ingwer', 'Obst & Gemüse', 'g', 1, 80, 1.8, 15, 0.8)
+food('berries', 'Beeren (TK)', 'Obst & Gemüse', 'g', 1, 45, 1, 8, 0.4)
+food('chia', 'Chiasamen', 'Trockenwaren', 'g', 1, 490, 17, 8, 31)
+
+ANIMAL = {'egg', 'feta', 'fetalight', 'quark', 'yogurt', 'skyr', 'milk', 'pecorino', 'honey', 'cottage',
+          'chicken', 'salmon', 'beef', 'beeflean', 'beefstrips', 'guanciale', 'pesto', 'gnocchi'}
+
+# ---------------------------------------------------------------- neue Rezepte
+def ing(*items):
+    return [{'foodId': f, 'quantity': float(q), 'unit': u} for f, q, u in items]
+
+NEW = [
+    dict(id='gyros-pfanne', title='Gyros-Pfanne mit Skyr-Tzatziki',
+         description='Würziges Hähnchen-Gyros, Paprika, Reis und ein kühles Tzatziki.',
+         diet='fleisch', totalMinutes=25, activeMinutes=20, mealPrep=True,
+         tags=['kraft', 'lauf', 'comfort', 'prep', 'protein'],
+         ingredients=ing(('chicken', 350, 'g'), ('rice', 140, 'g'), ('pepper', 1, 'Stück'), ('onion', 1, 'Stück'),
+                         ('skyr', 200, 'g'), ('cucumber', 150, 'g'), ('garlic', 2, 'Zehe'), ('oil', 10, 'ml'),
+                         ('paprika', 4, 'g'), ('herbs', 3, 'g'), ('salt', 2, 'g')),
+         steps=['Reis nach Packungsangabe garen. Hähnchen in dünne Streifen schneiden und mit Paprikapulver, Kräutern, Salz und der Hälfte des Öls mischen.',
+                'Paprika und Zwiebel in Streifen schneiden. Gurke grob raspeln, kräftig ausdrücken und mit Skyr, einer gepressten Knoblauchzehe und etwas Salz verrühren.',
+                'Hähnchen in einer heißen Pfanne 6–8 Minuten scharf anbraten, bis es vollständig durchgegart ist. Herausnehmen.',
+                'Gemüse und restlichen Knoblauch im übrigen Öl 4 Minuten braten. Hähnchen zurückgeben und mit Reis und Tzatziki servieren.'],
+         why='Hähnchen und Skyr bringen zusammen viel Protein bei moderatem Fett. Der Reis liefert die Kohlenhydrate für Trainingstage.',
+         tip='Gurke für das Tzatziki gut ausdrücken, sonst wird es wässrig. Fürs Büro Tzatziki separat einpacken.',
+         image='assets/food-21.webp'),
+    dict(id='beef-brokkoli', title='Beef & Brokkoli',
+         description='Zarte Rindfleischstreifen in Soja-Ingwer-Glasur mit viel Brokkoli.',
+         diet='fleisch', totalMinutes=25, activeMinutes=20, mealPrep=True,
+         tags=['kraft', 'lauf', 'comfort', 'prep', 'protein', 'carbs'],
+         ingredients=ing(('beefstrips', 300, 'g'), ('rice', 150, 'g'), ('broccoli', 400, 'g'), ('soy', 30, 'ml'),
+                         ('honey', 10, 'g'), ('ginger', 10, 'g'), ('garlic', 2, 'Zehe'), ('oil', 10, 'ml'), ('sesame', 5, 'g')),
+         steps=['Reis nach Packungsangabe garen. Rindfleisch quer zur Faser in dünne Streifen schneiden, Brokkoli in kleine Röschen teilen.',
+                'Sojasauce, Honig, geriebenen Ingwer, gehackten Knoblauch und 60 ml Wasser verrühren.',
+                'Fleisch im heißen Öl in zwei Portionen je 1–2 Minuten scharf anbraten und herausnehmen.',
+                'Brokkoli mit 50 ml Wasser zugedeckt 4 Minuten garen. Sauce und Fleisch zugeben, 1 Minute einkochen. Mit Sesam auf Reis servieren.'],
+         why='Mageres Rindfleisch liefert Protein plus Eisen, Zink und B12. Viel Brokkoli macht satt, der Reis füllt die Speicher.',
+         tip='Fleisch 15 Minuten anfrieren lassen, dann lässt es sich hauchdünn schneiden. Nicht zu viel auf einmal in die Pfanne, sonst kocht es statt zu braten.',
+         image='assets/food-22.webp'),
+    dict(id='ofenlachs', title='Ofenlachs mit Zitronenkartoffeln',
+         description='Lachs, Kartoffeln und grüne Bohnen von einem Blech, mit frischer Zitrone.',
+         diet='lachs', totalMinutes=35, activeMinutes=10, mealPrep=False,
+         tags=['kraft', 'lauf', 'recovery', 'schnell', 'protein'],
+         ingredients=ing(('salmon', 300, 'g'), ('potato', 500, 'g'), ('greenbeans', 300, 'g'), ('lemon', 1, 'Stück'),
+                         ('oil', 15, 'ml'), ('herbs', 3, 'g'), ('garlic', 2, 'Zehe'), ('salt', 2, 'g'), ('blackpepper', 1, 'g')),
+         steps=['Ofen auf 220 °C Ober-/Unterhitze vorheizen. Kartoffeln in 2 cm große Stücke schneiden, mit der Hälfte des Öls, Kräutern und Salz mischen und 15 Minuten backen.',
+                'Bohnen und angedrückten Knoblauch mit dem restlichen Öl zu den Kartoffeln geben. Lachs salzen und pfeffern und dazwischen legen.',
+                'Alles weitere 12–15 Minuten backen, bis der Lachs gerade durch ist und sich in Lamellen teilen lässt.',
+                'Mit Zitronensaft beträufeln und sofort servieren.'],
+         why='Lachs liefert Protein und Omega-3-Fettsäuren, Kartoffeln gut verträgliche Kohlenhydrate. Ein Blech, kaum Arbeit.',
+         tip='TK-Bohnen direkt gefroren verwenden. Wer Lachs mild mag, nimmt Filet ohne Haut und gibt reichlich Zitrone dazu.',
+         image='assets/food-23.webp'),
+    dict(id='linsen-dal', title='Rotes Linsen-Dal mit Spinat',
+         description='Cremiges Dal mit Kokos und Tomate, mild gewürzt, komplett pflanzlich.',
+         diet='vegetarisch', totalMinutes=30, activeMinutes=10, mealPrep=True,
+         tags=['lauf', 'recovery', 'comfort', 'prep', 'schnell', 'protein', 'carbs'],
+         ingredients=ing(('lentils', 160, 'g'), ('rice', 100, 'g'), ('tomatocan', 400, 'g'), ('coconutlight', 200, 'ml'),
+                         ('spinach', 150, 'g'), ('onion', 1, 'Stück'), ('garlic', 2, 'Zehe'), ('oil', 10, 'ml'),
+                         ('curry', 8, 'g'), ('salt', 2, 'g')),
+         steps=['Reis nach Packungsangabe garen. Zwiebel und Knoblauch fein hacken, Linsen abspülen.',
+                'Zwiebel im Öl 3 Minuten anschwitzen, Knoblauch und Curry 1 Minute mitrösten.',
+                'Linsen, Tomaten, Kokosmilch und 300 ml Wasser zugeben. 15–18 Minuten köcheln, bis die Linsen zerfallen. Gelegentlich umrühren.',
+                'Spinat unterrühren und zusammenfallen lassen. Salzen und mit Reis servieren.'],
+         why='Rote Linsen liefern Protein und Ballaststoffe, Reis ergänzt das Aminosäureprofil. Light-Kokosmilch hält das Fett im Rahmen.',
+         tip='Ein Spritzer Zitrone zum Schluss macht das Dal frischer. Hält sich gekühlt 3 Tage und lässt sich gut einfrieren.',
+         image='assets/food-24.webp'),
+    dict(id='overnight-oats', title='Protein-Overnight-Oats',
+         description='Abends in zwei Minuten angerührt, morgens fertig. Mit Beeren und Skyr.',
+         diet='vegetarisch', meal='fruehstueck', totalMinutes=5, activeMinutes=5, mealPrep=True,
+         tags=['vor', 'leicht', 'schnell', 'prep', 'protein'],
+         ingredients=ing(('oats', 100, 'g'), ('skyr', 350, 'g'), ('milk', 200, 'ml'), ('berries', 200, 'g'),
+                         ('chia', 20, 'g'), ('honey', 10, 'g'), ('cinnamon', 2, 'g')),
+         steps=['Haferflocken, Chiasamen, Zimt, Milch und die Hälfte des Skyrs in zwei Gläsern verrühren.',
+                'Beeren daraufgeben (gefroren ist ideal, sie tauen über Nacht auf).',
+                'Abgedeckt mindestens 6 Stunden oder über Nacht in den Kühlschrank stellen.',
+                'Morgens den restlichen Skyr und Honig daraufgeben. Bei Bedarf mit etwas Milch lockern.'],
+         why='Hafer und Beeren liefern Kohlenhydrate, Skyr macht es mit über 30 g Protein pro Glas zu einem echten Frühstück.',
+         tip='Gleich drei, vier Gläser ansetzen, sie halten 3 Tage. Vor einem frühen Lauf lieber eine halbe Portion.',
+         image='assets/food-25.webp'),
+    dict(id='huettenkaese-ruehrei', title='Cremiges Rührei mit Hüttenkäse',
+         description='Rührei mit körnigem Frischkäse, Spinat und Tomaten auf Röstbrot.',
+         diet='vegetarisch', totalMinutes=15, activeMinutes=15, mealPrep=False,
+         tags=['kraft', 'recovery', 'schnell', 'protein'],
+         ingredients=ing(('egg', 4, 'Stück'), ('cottage', 200, 'g'), ('spinach', 100, 'g'), ('tomato', 200, 'g'),
+                         ('bread', 120, 'g'), ('oil', 5, 'ml'), ('salt', 1, 'g'), ('blackpepper', 1, 'g')),
+         steps=['Brot rösten. Tomaten in Scheiben schneiden, salzen.',
+                'Eier mit Hüttenkäse, Salz und Pfeffer verquirlen.',
+                'Spinat im Öl 1 Minute zusammenfallen lassen. Eimasse zugeben und bei kleiner Hitze 3–4 Minuten langsam stocken lassen, dabei sanft schieben.',
+                'Auf dem Brot mit den Tomaten anrichten.'],
+         why='Eier und Hüttenkäse bringen zusammen über 40 g Protein pro Teller – in 15 Minuten.',
+         tip='Kleine Hitze ist der ganze Trick: So bleibt das Rührei cremig und der Hüttenkäse schmilzt nur an.',
+         image='assets/food-26.webp'),
+]
+for r in NEW:
+    r.setdefault('difficulty', 'Einfach')
+    r.setdefault('baseServings', 2)
+    r['addedAt'] = '2026-11-01'
+recipes.extend(NEW)
+for r in recipes:
+    if r['id'] == 'porridge':
+        r['meal'] = 'fruehstueck'
+    r.setdefault('meal', 'hauptgericht')
+
+# ---------------------------------------------------------------- Leicht-Varianten
+# qty: neue Menge | swap: alte Zutat -> (neue Zutat, Menge) | add: (Zutat, Menge, Einheit) | remove
+LIGHT = {
+    'kokos-tofu': dict(qty={'rice': 80, 'tofu': 400, 'broccoli': 450, 'oil': 5}, swap={'coconut': ('coconutlight', 200)},
+        note='Halbe Reismenge, dafür mehr Brokkoli und Tofu. Light-Kokosmilch spart rund zwei Drittel des Fetts.'),
+    'tomaten-tofu-pasta': dict(qty={'zucchini': 450, 'oil': 8}, swap={'pasta': ('lentilpasta', 140)},
+        note='Linsennudeln statt Pasta: deutlich mehr Protein, weniger Kohlenhydrate. Garzeit laut Packung, meist nur 6–8 Minuten.'),
+    'lachs-bowl': dict(qty={'rice': 70, 'salmon': 340, 'broccoli': 350, 'cucumber': 300, 'oil': 5},
+        note='Weniger Reis, mehr Gemüse und etwas mehr Lachs. Der Lachs braucht kaum Öl, er bringt sein eigenes Fett mit.'),
+    'carbonara': dict(qty={'guanciale': 40, 'pecorino': 35}, swap={'pasta': ('lentilpasta', 150)}, add=[('zucchini', 250, 'g')],
+        note='Linsennudeln, weniger Guanciale und Pecorino. Zucchini in feinen Streifen die letzten 2 Minuten mit der Pasta garen.'),
+    'burrito-bowl': dict(qty={'rice': 40, 'kidney': 240, 'corn': 60, 'avocado': 50, 'oil': 5}, swap={'yogurt': ('skyr', 200)}, add=[('tofu', 200, 'g'), ('lettuce', 120, 'g')],
+        note='Tofu zerbröseln und mit den Gewürzen 6 Minuten knusprig braten, dann Bohnen und Mais zugeben. Nur ein Bett aus wenig Reis und viel Salat, Skyr statt Joghurt.'),
+    'chicken-potato': dict(qty={'potato': 380, 'zucchini': 400, 'oil': 10, 'chicken': 340}, swap={'yogurt': ('skyr', 200)},
+        note='Weniger Kartoffeln, mehr Zucchini und Hähnchen. Skyr statt Joghurt für den Dip.'),
+    'ofengnocchi': dict(qty={'gnocchi': 200, 'zucchini': 450, 'spinach': 200, 'oil': 8}, swap={'feta': ('fetalight', 200)},
+        note='Halbe Gnocchi-Menge, mehr Gemüse und mehr Feta – dafür die Light-Variante. Schmeckt fast gleich.'),
+    'chili': dict(qty={'rice': 0, 'corn': 60}, add=[('skyr', 200, 'g'), ('pepper', 1, 'Stück')],
+        note='Ohne Reis, dafür mit einer zweiten Paprika und einem großen Klecks Skyr obendrauf. Satt macht es trotzdem.'),
+    'linsen-bolognese': dict(qty={'oil': 8}, swap={'pasta': ('lentilpasta', 130)}, add=[('zucchini', 250, 'g')],
+        note='Linsennudeln statt Pasta, gewürfelte Zucchini mit den Karotten anschwitzen.'),
+    'erdnuss-nudeln': dict(qty={'noodles': 80, 'tofu': 350, 'broccoli': 450, 'peanut': 25, 'oil': 5},
+        note='Halbe Nudelmenge, mehr Brokkoli und Tofu. Etwas weniger Erdnussmus, dafür die Sauce mit mehr Zitrone abschmecken.'),
+    'couscous-bowl': dict(qty={'couscous': 70, 'cucumber': 350}, swap={'feta': ('fetalight', 150)}, add=[('skyr', 150, 'g')],
+        note='Halbe Couscous-Menge, Feta light und ein Skyr-Zitronen-Dip: Skyr mit etwas Zitronensaft, Salz und Kräutern verrühren.'),
+    'doener-bowl': dict(qty={'pita': 70, 'lettuce': 220, 'chicken': 340}, swap={'yogurt': ('skyr', 220)},
+        note='Weniger Fladenbrot, mehr Salat und Hähnchen. Knoblauch-Skyr statt Joghurt.'),
+    'teriyaki-lachs': dict(qty={'rice': 70, 'honey': 10, 'broccoli': 450, 'salmon': 340},
+        note='Weniger Reis und Honig, mehr Brokkoli. Die Glasur bleibt trotzdem glänzend, wenn du sie einen Moment länger einkochst.'),
+    'shakshuka': dict(qty={'bread': 40, 'oil': 5}, add=[('cottage', 200, 'g')],
+        note='Weniger Brot und Öl. Körnigen Frischkäse in die Sauce geben, bevor die Eier hineinkommen – das macht sie cremig und bringt Protein.'),
+    'pesto-orzo': dict(qty={'orzo': 90, 'spinach': 250, 'pesto': 25, 'oil': 0, 'chicken': 340}, add=[('zucchini', 250, 'g')],
+        note='Halbe Orzo-Menge (Wasser auf 300 ml reduzieren), gewürfelte Zucchini mitkochen. Hähnchen im eigenen Saft anbraten, Pesto sparsam.'),
+    'hack-kartoffel': dict(qty={'potato': 350, 'zucchini': 350, 'oil': 5}, swap={'beef': ('beeflean', 300)},
+        note='Mageres Rinderhack, weniger Kartoffeln und mehr Zucchini.'),
+    'kartoffel-quark': dict(qty={'potato': 450, 'quark': 500, 'oil': 8},
+        note='Weniger Kartoffeln, mehr Quark. Mit 8 ml Öl werden die Spalten trotzdem knusprig, wenn sie nebeneinander liegen.'),
+    'chicken-wrap': dict(qty={'wrap': 2, 'kidney': 80, 'lettuce': 200, 'chicken': 300}, swap={'yogurt': ('skyr', 150)},
+        note='Ein Wrap pro Portion, dafür prall gefüllt. Extra Salat als Beilage, Skyr statt Joghurt.'),
+    'pilz-reis': dict(qty={'rice': 40, 'whitebeans': 250, 'mushroom': 400, 'oil': 5}, swap={'yogurt': ('skyr', 200)}, add=[('egg', 2, 'Stück')],
+        note='Weniger Reis und Öl, mehr Pilze. Skyr statt Joghurt und pro Portion ein Spiegelei obendrauf.'),
+    'porridge': dict(qty={'oats': 60, 'banana': 80, 'milk': 150, 'skyr': 300, 'walnuts': 0}, add=[('berries', 150, 'g')],
+        note='Weniger Haferflocken, Banane und Milch (mit Wasser auffüllen), dafür mehr Skyr und Beeren. Ohne Walnüsse.'),
+    'gyros-pfanne': dict(qty={'rice': 60, 'chicken': 380}, add=[('lettuce', 150, 'g'), ('tomato', 200, 'g')],
+        note='Weniger Reis, etwas mehr Hähnchen und ein Tomaten-Salat-Bett unter dem Gyros.'),
+    'beef-brokkoli': dict(qty={'rice': 70, 'honey': 5, 'broccoli': 500, 'beefstrips': 340},
+        note='Weniger Reis und Honig, mehr Brokkoli und Fleisch.'),
+    'ofenlachs': dict(qty={'salmon': 330, 'potato': 250, 'greenbeans': 400, 'oil': 5},
+        note='Halbe Kartoffelmenge, mehr Bohnen, weniger Öl und etwas mehr Lachs.'),
+    'linsen-dal': dict(qty={'rice': 0, 'spinach': 250}, add=[('skyr', 200, 'g')],
+        note='Ohne Reis, mit mehr Spinat und einem Klecks Skyr (dann nicht mehr vegan). Das Dal ist sättigend genug.'),
+    'overnight-oats': dict(qty={'oats': 60, 'skyr': 400, 'honey': 0, 'chia': 15},
+        note='Weniger Haferflocken, mehr Skyr, ohne Honig – die Beeren bringen genug Süße.'),
+    'huettenkaese-ruehrei': dict(qty={'egg': 3, 'bread': 60, 'cottage': 300, 'spinach': 150},
+        note='Eine Scheibe Brot statt zwei, ein Ei weniger, dafür mehr Hüttenkäse und Spinat.'),
+}
+
+
+def base(q, u):
+    m = {'kg': ('g', 1000), 'l': ('ml', 1000), 'EL': ('ml', 15), 'TL': ('ml', 5)}
+    return (q * m[u][1], m[u][0]) if u in m else (q, u)
+
+
+def nutr(r, ingredients):
+    n = {'kcal': 0, 'protein': 0, 'carbs': 0, 'fat': 0}
+    for i in ingredients:
+        f = foods[i['foodId']]
+        q, u = base(i['quantity'], i['unit'])
+        assert u == f['unit'], (r['id'], i)
+        for k in n:
+            n[k] += f['per100g'][k] * q * f['gramsPerUnit'] / 100 / r['baseServings']
+    return n
+
+
+def apply_light(r, ops):
+    out = []
+    for i in r['ingredients']:
+        fid = i['foodId']
+        if fid in ops.get('swap', {}):
+            nid, q = ops['swap'][fid]
+            out.append({'foodId': nid, 'quantity': float(q), 'unit': foods[nid]['unit'], 'replaces': fid})
+            continue
+        if fid in ops.get('remove', []):
+            continue
+        q = ops.get('qty', {}).get(fid, i['quantity'])
+        if q == 0:
+            continue
+        out.append({**i, 'quantity': float(q)})
+    for fid, q, u in ops.get('add', []):
+        existing = next((x for x in out if x['foodId'] == fid), None)
+        if existing:
+            existing['quantity'] += q
+        else:
+            out.append({'foodId': fid, 'quantity': float(q), 'unit': u, 'added': True})
+    for k in ops.get('qty', {}):
+        assert any(i['foodId'] == k for i in r['ingredients']), (r['id'], 'qty for missing', k)
+    return out
+
+
+errors = []
+print(f"{'Rezept':24} {'kcal':>9} {'Prot':>9} {'KH':>9} {'Fett':>9}")
+for r in recipes:
+    r['vegan'] = r['diet'] == 'vegetarisch' and not any(i['foodId'] in ANIMAL for i in r['ingredients'])
+    ops = LIGHT.get(r['id'])
+    if not ops:
+        errors.append('Keine Leicht-Variante: ' + r['id'])
+        continue
+    li = apply_light(r, ops)
+    r['light'] = {'ingredients': li, 'note': ops['note'],
+                  'vegan': r['diet'] == 'vegetarisch' and not any(i['foodId'] in ANIMAL for i in li)}
+    a, b = nutr(r, r['ingredients']), nutr(r, li)
+    print(f"{r['id']:24} {a['kcal']:4.0f}>{b['kcal']:4.0f} {a['protein']:4.0f}>{b['protein']:4.0f} {a['carbs']:4.0f}>{b['carbs']:4.0f} {a['fat']:4.0f}>{b['fat']:4.0f}")
+    if b['kcal'] > a['kcal'] * 0.9: errors.append(f"{r['id']}: kcal nur {b['kcal']/a['kcal']:.0%}")
+    if b['protein'] < a['protein'] - 0.5: errors.append(f"{r['id']}: Protein sinkt")
+    if b['carbs'] > a['carbs'] * 0.75: errors.append(f"{r['id']}: KH nur {b['carbs']/a['carbs']:.0%}")
+    assert len(r['ingredients']) <= 12, r['id']
+
+# Kategorien automatisch prüfen (gleiche Definition wie in der App)
+for r in recipes:
+    n = nutr(r, r['ingredients'])
+    if 'protein' in r['tags'] and n['protein'] < 30: errors.append(f"{r['id']}: als proteinreich markiert, {n['protein']:.0f} g")
+    if 'carbs' in r['tags'] and n['carbs'] < 75: r['tags'].remove('carbs')
+    if 'schnell' in r['tags'] and r['activeMinutes'] > 15: errors.append(f"{r['id']}: schnell, aber {r['activeMinutes']} min aktiv")
+
+out = {'schemaVersion': 2, 'foods': foods, 'recipes': recipes,
+       'nutritionNote': src['nutritionNote']}
+(ROOT / 'catalog.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+print(len(recipes), 'Rezepte,', len(foods), 'Zutaten')
+if errors:
+    print('\nHINWEISE:\n' + '\n'.join(errors))

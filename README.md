@@ -1,0 +1,22 @@
+# Tischzeit
+
+Rezepte für Training und Alltag – mit Leicht-Versionen, Wochenplan, Einkaufsliste und Kochmodus.
+Läuft als installierbare Web-App (PWA) über GitHub Pages, komplett offline-fähig, ohne Konto und ohne Backend.
+Alle persönlichen Daten liegen lokal im Browser (IndexedDB).
+
+## Aufbau
+- `index.html`, `styles.css`, `src/` – die App (Vanilla JS, keine Abhängigkeiten)
+- `catalog.json` – Rezepte & Zutaten (wird erzeugt, nicht von Hand bearbeiten)
+- `sw.js` – Service Worker für Offline-Betrieb (wird erzeugt)
+- `tools/build_catalog.py` – Quelle für neue Rezepte und Leicht-Varianten, prüft Nährwerte
+- `tools/build_sw.py` – schreibt `sw.js` mit neuer Cache-Version
+- `tools/illustrations.js` – zeichnet die Illustrationen `assets/food-21…26.webp`
+
+## Änderungen veröffentlichen
+```
+python3 tools/build_catalog.py   # nach Rezeptänderungen
+python3 tools/build_sw.py        # immer zuletzt, damit Geräte das Update laden
+```
+
+## Eigene Fotos statt Illustrationen
+Einfach `assets/food-21.webp` … `food-26.webp` ersetzen (Draufsicht, ca. 620 × 620 px), danach `tools/build_sw.py`.
