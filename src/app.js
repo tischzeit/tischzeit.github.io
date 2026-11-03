@@ -141,7 +141,7 @@ function home() {
     : `<section class="panel plan-cta"><div>${icon('calendar')}</div><h2>Plane deine Woche</h2><p>Wähle zwei, drei Gerichte. Die Einkaufsliste baut sich daraus von selbst.</p>${b('nav', 'Gerichte auswählen', 'arrow', 'primary', did('recipes'))}</section>`;
   return `${top()}<main>
     <div class="welcome"><p class="eyebrow">${date}</p><h1>Was darf’s<br>heute sein?</h1></div>
-    <button type="button" class="day-chip ${t.fuel ? 'fuel' : ''}" data-action="nav" data-id="settings">${icon(t.icon)}<span><b>Heute: ${t.label}</b><small>${state.lightMode ? t.hint : t.note}</small></span></button>
+    <button type="button" class="day-chip ${t.fuel ? 'fuel' : ''}" data-action="daypick" aria-label="Heute: ${esc(t.label)} – Tagestyp ändern">${icon(t.icon)}<span><b>Heute: ${t.label}${C.isOverridden(state) ? ' <em class="override">angepasst</em>' : ''}</b><small>${state.lightMode ? t.hint : t.note}</small>${state.lightMode ? `<small class="extra">${esc(t.extra)}</small>` : ''}</span>${icon('edit')}</button>
     ${week}
     <div class="today-heading"><span class="eyebrow">Heute vielleicht …</span>${b('shuffle', 'Andere Idee', 'shuffle', 'text-button')}</div>
     ${card(mains[0], { hero: true })}
@@ -337,9 +337,9 @@ setInterval(() => timer && tick(), 1000);
 function settings() {
   return `${top('home')}<main>${heading('Einstellungen', 'Ganz dein Ding.')}
     <section class="settings-section"><h2>Abnehmen</h2>
-      <label class="switch-row"><span><b>Leicht-Versionen bevorzugen</b><small>Vorschläge, Karten und neue Wochengerichte nutzen die Leicht-Version: weniger kcal und Kohlenhydrate, gleich viel oder mehr Protein. An Tagen mit harter Einheit oder langem Lauf bleibt es bei der normalen Version.</small></span>
+      <label class="switch-row"><span><b>Leicht-Versionen bevorzugen</b><small>Vorschläge, Karten und neue Wochengerichte nutzen die Leicht-Version: weniger kcal und Kohlenhydrate, gleich viel oder mehr Protein. An Lauftagen bleibt es bei der normalen Version – das Defizit gehört auf Ruhe- und Krafttage.</small></span>
         <input type="checkbox" role="switch" id="lightmode" ${state.lightMode ? 'checked' : ''}><span class="switch" aria-hidden="true"></span></label></section>
-    <section class="settings-section" id="rhythm"><h2>Dein Trainingsrhythmus</h2><p>Danach richten sich die Tagesvorschläge.</p>
+    <section class="settings-section" id="rhythm"><h2>Dein Trainingsrhythmus</h2><p>Danach richten sich die Tagesvorschläge. Weicht ein Tag ab, tippst du auf der Startseite auf „Heute“.</p>
       <div class="rhythm">${C.weekdays.map(([d, l]) => `<label><span>${l}</span><select data-day="${d}">${Object.entries(C.dayTypes).map(([k, t]) => `<option value="${k}" ${state.rhythm[d] === k ? 'selected' : ''}>${t.label}</option>`).join('')}</select></label>`).join('')}</div></section>
     <section class="settings-section"><h2>Erscheinungsbild</h2><div class="segmented">${[['light', 'Hell', 'sun'], ['dark', 'Dunkel', 'moon'], ['system', 'System', 'settings']].map(([id, l, i]) =>
       b('theme', l, i, id === state.theme ? 'active' : '', did(id) + ` aria-pressed="${id === state.theme}"`)).join('')}</div></section>
@@ -381,6 +381,16 @@ function show(html) {
 function close() { if (dialog.open) { dialog.close(); lastFocus?.focus?.({ preventScroll: true }); } }
 const confirmBox = (title, text, action, id = '', extra = '') =>
   show(`<h2>${title}</h2><p>${text}</p>${extra}<div class="toolbar">${b('close', 'Abbrechen', '', 'secondary')}${b(action, 'Bestätigen', 'check', 'primary', did(id))}</div>`);
+
+// Tagestyp nur für heute ändern – der Wochenrhythmus bleibt unberührt
+function dayPicker() {
+  const cur = today(), fromRhythm = C.rhythmType(state);
+  show(`<h2>Was steht heute an?</h2><p>Gilt nur für heute. Morgen geht es wieder nach deinem Rhythmus.</p>
+    <div class="day-options">${Object.entries(C.dayTypes).map(([k, t]) => b('setday',
+      `<span><b>${t.label}${k === fromRhythm ? ' <em class="override plain">laut Rhythmus</em>' : ''}</b><small>${esc(state.lightMode ? (t.fuel ? 'Normale Version' : 'Leicht-Version') + ' · ' + t.extra : t.note)}</small></span>${k === cur ? icon('check') : ''}`,
+      t.icon, 'setting-link day-option ' + (k === cur ? 'on' : '') + (t.fuel ? ' fuel' : ''), did(k) + ` aria-pressed="${k === cur}"`)).join('')}</div>
+    ${b('rhythm', 'Wochenrhythmus bearbeiten', 'calendar', 'text-button center')}`);
+}
 
 function itemForm(id) {
   const i = state.extras.find(x => x.id === id);
@@ -490,6 +500,14 @@ document.addEventListener('click', async e => {
   else if (a === 'deleteitem') { close(); await change(s => { s.extras = s.extras.filter(x => x.id !== id); }); }
   else if (a === 'cleardone') confirmBox('Abgehakte löschen?', 'Abgehakte eigene Artikel werden gelöscht. Zutaten aus Rezepten bleiben, bis du die Woche abschließt.', 'clear-confirm');
   else if (a === 'clear-confirm') { close(); await change(s => { s.extras = s.extras.filter(x => !x.checked); }); }
+  else if (a === 'daypick') dayPicker();
+  else if (a === 'setday') {
+    close();
+    const back = id === C.rhythmType(state);
+    if (await change(s => { s.override = back ? null : { date: C.dateKey(), type: id }; }))
+      toast(back ? 'Heute wieder wie im Rhythmus.' : `Heute: ${C.dayTypes[id].label}. Gilt nur für heute.`);
+  }
+  else if (a === 'rhythm') { close(); go('settings'); }
   else if (a === 'theme') await change(s => { s.theme = id; });
   else if (a === 'install') { installEvent?.prompt(); installEvent = null; render(); }
   else if (a === 'close') close();

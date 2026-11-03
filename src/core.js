@@ -1,6 +1,6 @@
 // Reine Logik ohne DOM – testbar mit node (tools/test-core.mjs)
 
-export const VERSION = '2.0.0';
+export const VERSION = '2.1.0';
 export const groups = ['Obst & Gemüse', 'Kühlregal', 'Fleisch / Protein', 'Trockenwaren', 'Gewürze', 'Sonstiges'];
 export const units = ['g', 'kg', 'ml', 'l', 'Stück', 'Zehe', 'Bund', 'Packung', 'EL', 'TL'];
 
@@ -18,24 +18,31 @@ export const filterDefs = [
   ['recovery', 'Ruhetag'], ['comfort', 'Comfort Food']
 ];
 
+// fuel: true -> auch im Abnehm-Modus die normale Version (Läufe kosten zu viel, um dort zu sparen)
+// extra: grobe Orientierung, wie viel mehr als an einem Ruhetag gegessen werden sollte
 export const dayTypes = {
   ruhe: { label: 'Ruhetag', short: 'Ruhe', icon: 'moon', tags: ['recovery', 'leicht'],
-    note: 'Leichtere Gerichte und Recovery-Ideen vorn.', hint: 'Hier spart die Leicht-Version am meisten, ohne dass das Training leidet.' },
-  lauf: { label: 'Lockerer Lauf', short: 'Lauf', icon: 'run', tags: ['lauf', 'protein'],
-    note: 'Ausgewogene Gerichte mit Protein vorn.', hint: 'Die Leicht-Version passt gut, wenn du abnehmen willst.' },
+    note: 'Leichtere Gerichte und Recovery-Ideen vorn.', hint: 'Hier spart die Leicht-Version am meisten, ohne dass das Training leidet.',
+    extra: 'Grundlinie. Hier darf das Defizit liegen.' },
+  lauf: { label: 'Lockerer Lauf', short: 'Lauf', icon: 'run', tags: ['lauf', 'carbs'], fuel: true,
+    note: 'Ausgewogene Gerichte mit Kohlenhydraten vorn.', hint: 'Lauftag: normale Version. Der Lauf kostet rund 500 kcal, gespart wird am Ruhetag.',
+    extra: 'Etwa +400–500 kcal ggü. Ruhetag, vor allem Kohlenhydrate rund um den Lauf.' },
   intervall: { label: 'Intervalle / Berg', short: 'Tempo', icon: 'bolt', tags: ['lauf', 'carbs'], fuel: true,
-    note: 'Gerichte mit Kohlenhydraten vorn.', hint: 'Harte Einheit: Kohlenhydrate heute nicht kürzen, sonst leidet die Qualität.' },
+    note: 'Gerichte mit Kohlenhydraten vorn.', hint: 'Harte Einheit: Kohlenhydrate heute nicht kürzen, sonst leidet die Qualität.',
+    extra: 'Etwa +400–500 kcal ggü. Ruhetag. 1–2 h vorher schnelle Kohlenhydrate.' },
   lang: { label: 'Langer Lauf', short: 'Lang', icon: 'route', tags: ['lauf', 'carbs'], fuel: true,
-    note: 'Gerichte mit Kohlenhydraten vorn.', hint: 'Speicher auffüllen – heute lieber die normale Version.' },
+    note: 'Gerichte mit Kohlenhydraten vorn.', hint: 'Speicher auffüllen – heute lieber die normale Version.',
+    extra: 'Etwa +600–800 kcal ggü. Ruhetag, davor und danach Kohlenhydrate.' },
   kraft: { label: 'Krafttraining', short: 'Kraft', icon: 'dumbbell', tags: ['kraft', 'protein'],
-    note: 'Proteinreiche Gerichte vorn.', hint: 'Protein zählt – die Leicht-Versionen haben eher mehr davon.' }
+    note: 'Proteinreiche Gerichte vorn.', hint: 'Protein zählt – die Leicht-Versionen haben eher mehr davon.',
+    extra: 'Etwa +150–250 kcal ggü. Ruhetag, am besten als Protein nach dem Training.' }
 };
 // Schlüssel = Date.getDay() (0 = Sonntag)
 export const defaultRhythm = { 1: 'ruhe', 2: 'intervall', 3: 'kraft', 4: 'ruhe', 5: 'lauf', 6: 'kraft', 0: 'lang' };
 export const weekdays = [[1, 'Montag'], [2, 'Dienstag'], [3, 'Mittwoch'], [4, 'Donnerstag'], [5, 'Freitag'], [6, 'Samstag'], [0, 'Sonntag']];
 
 export const fresh = () => ({
-  version: 2, theme: 'system', lightMode: false, rhythm: { ...defaultRhythm },
+  version: 2, theme: 'system', lightMode: false, rhythm: { ...defaultRhythm }, override: null,
   favorites: [], pantry: ['salt', 'blackpepper', 'oil', 'herbs', 'paprika', 'cumin', 'curry', 'cinnamon'], history: {}, plan: [], checks: {}, extras: [], weekStarted: Date.now()
 });
 
@@ -101,7 +108,14 @@ export function lightChanges(r, foods) {
   return out;
 }
 
-export const dayType = (state, date = new Date()) => state.rhythm?.[date.getDay()] || 'ruhe';
+// Lokales Datum als Schlüssel, z. B. "2026-11-03"
+export const dateKey = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+export const rhythmType = (state, date = new Date()) => state.rhythm?.[date.getDay()] || 'ruhe';
+// Heute abweichend vom Rhythmus? (gilt nur für den einen Tag)
+export const isOverridden = (state, date = new Date()) =>
+  !!state.override && state.override.date === dateKey(date) && !!dayTypes[state.override.type];
+export const dayType = (state, date = new Date()) => isOverridden(state, date) ? state.override.type : rhythmType(state, date);
 export function preferredVariant(state, type) {
   if (!state.lightMode) return 'normal';
   return dayTypes[type]?.fuel ? 'normal' : 'light';
@@ -192,6 +206,8 @@ export function normalize(raw, foods, recipeIds) {
   if (typeof raw.lightMode === 'boolean') s.lightMode = raw.lightMode;
   if (raw.rhythm && typeof raw.rhythm === 'object')
     for (let d = 0; d < 7; d++) if (dayTypes[raw.rhythm[d]]) s.rhythm[d] = raw.rhythm[d];
+  if (raw.override && isStr(raw.override.date) && /^\d{4}-\d{2}-\d{2}$/.test(raw.override.date) && dayTypes[raw.override.type])
+    s.override = { date: raw.override.date, type: raw.override.type };
   s.plan = (Array.isArray(raw.plan) ? raw.plan : []).filter(p => p && isStr(p.id) && ids.has(p.recipeId)
     && Number.isInteger(p.servings) && p.servings >= 1 && p.servings <= 12).slice(0, 50).map(p => ({
     id: p.id, recipeId: p.recipeId, servings: p.servings, variant: p.variant === 'light' ? 'light' : 'normal',

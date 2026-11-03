@@ -92,6 +92,17 @@ main{padding:0 20px calc(124px + var(--safe-b));min-height:80vh}
 .day-chip span{display:flex;flex-direction:column;gap:1px}
 .day-chip small{color:var(--muted);line-height:1.4}
 .day-chip.fuel{background:var(--fuel-bg)}.day-chip.fuel>.icon{color:var(--fuel)}
+.day-chip span{flex:1}
+.day-chip>.icon:last-child{width:18px;height:18px;padding:0;background:none;color:var(--muted);flex:none}
+.day-chip small.extra{color:var(--text);font-weight:500;margin-top:3px}
+.override{font-style:normal;white-space:nowrap;display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;margin-left:6px;border-radius:9px;background:var(--surface);color:var(--green);vertical-align:2px}
+.override.plain{background:var(--surface-2);color:var(--muted)}
+.day-options{display:flex;flex-direction:column;gap:8px;margin:14px 0 10px}
+.day-option>.icon:first-child{width:32px;height:32px;padding:7px;border-radius:50%;background:var(--accent);color:var(--green);flex:none}
+.day-option.fuel>.icon:first-child{background:var(--fuel-bg);color:var(--fuel)}
+.day-option.on{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.day-option>.icon:last-child:not(:first-child){color:var(--green);flex:none}
+.day-option small{line-height:1.4}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);margin-bottom:28px}
 .peek-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .peek-head h2{font:500 24px var(--serif);margin-top:4px}
