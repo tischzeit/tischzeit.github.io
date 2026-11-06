@@ -27,8 +27,22 @@ food('ginger', 'Ingwer', 'Obst & Gemüse', 'g', 1, 80, 1.8, 15, 0.8)
 food('berries', 'Beeren (TK)', 'Obst & Gemüse', 'g', 1, 45, 1, 8, 0.4)
 food('chia', 'Chiasamen', 'Trockenwaren', 'g', 1, 490, 17, 8, 31)
 
+food('peas', 'Erbsen (TK)', 'Obst & Gemüse', 'g', 1, 77, 5.2, 13.5, 0.4)
+food('scallion', 'Frühlingszwiebeln', 'Obst & Gemüse', 'Bund', 100, 30, 1.8, 5, 0.3)
+food('creamlight', 'Frischkäse light', 'Kühlregal', 'g', 1, 125, 8, 4, 8.5)
+food('parmesan', 'Parmesan', 'Kühlregal', 'g', 1, 390, 33, 0, 28)
+food('bakingpowder', 'Backpulver', 'Gewürze', 'g', 1, 100, 0, 25, 0)
+
+MEAT = {'chicken', 'beef', 'beeflean', 'beefstrips', 'guanciale'}
+FISH = {'salmon'}
 ANIMAL = {'egg', 'feta', 'fetalight', 'quark', 'yogurt', 'skyr', 'milk', 'pecorino', 'honey', 'cottage',
-          'chicken', 'salmon', 'beef', 'beeflean', 'beefstrips', 'guanciale', 'pesto', 'gnocchi'}
+          'pesto', 'gnocchi', 'creamlight', 'parmesan'} | MEAT | FISH
+# Für eigene Versionen in der App: daraus wird vegetarisch/vegan/mit Fleisch neu bestimmt
+for fid, f in foods.items():
+    f.pop('kind', None)
+    if fid in MEAT: f['kind'] = 'meat'
+    elif fid in FISH: f['kind'] = 'fish'
+    elif fid in ANIMAL: f['kind'] = 'animal'
 
 # ---------------------------------------------------------------- neue Rezepte
 def ing(*items):
@@ -121,6 +135,80 @@ for r in NEW:
     r.setdefault('baseServings', 2)
     r['addedAt'] = '2026-11-01'
 recipes.extend(NEW)
+
+# ---------------------------------------------------------------- Rezepte November 2026
+NEW2 = [
+    dict(id='protein-pancakes', title='Protein-Pancakes mit warmen Beeren',
+         description='Fluffige Haferflocken-Pancakes ohne Mehl, dazu Skyr und warme Beeren.',
+         diet='vegetarisch', meal='fruehstueck', totalMinutes=20, activeMinutes=15, mealPrep=False,
+         tags=['vor', 'kraft', 'recovery', 'schnell', 'protein'],
+         ingredients=ing(('oats', 100, 'g'), ('egg', 3, 'Stück'), ('skyr', 250, 'g'), ('banana', 120, 'g'),
+                         ('berries', 200, 'g'), ('bakingpowder', 5, 'g'), ('cinnamon', 2, 'g'), ('oil', 5, 'ml')),
+         steps=['Haferflocken, Banane, Eier, 100 g vom Skyr, Backpulver und Zimt im Mixer oder mit dem Pürierstab zu einem glatten Teig verarbeiten. 5 Minuten quellen lassen.',
+                'Beeren in einem kleinen Topf bei mittlerer Hitze 4–5 Minuten erwärmen, bis sie Saft ziehen.',
+                'Pfanne mit wenig Öl auf mittlere Hitze bringen. Pro Pancake 2 EL Teig hineingeben, 2 Minuten backen, bis sich Bläschen zeigen, wenden und 1 Minute fertig backen.',
+                'Pancakes stapeln, restlichen Skyr und die warmen Beeren darauf verteilen.'],
+         why='Haferflocken und Banane liefern Kohlenhydrate, Eier und Skyr bringen über 30 g Protein pro Portion – ganz ohne Proteinpulver.',
+         tip='Mittlere Hitze ist entscheidend: Zu heiß, und die Pancakes sind außen dunkel, innen roh. Reste halten gekühlt 2 Tage und lassen sich toasten.',
+         image='assets/food-27.webp'),
+    dict(id='fruehstueckswrap', title='Frühstückswrap mit Rührei',
+         description='Cremiges Rührei mit Hüttenkäse und Spinat, gerollt in eine warme Tortilla.',
+         diet='vegetarisch', meal='fruehstueck', totalMinutes=15, activeMinutes=15, mealPrep=False,
+         tags=['kraft', 'recovery', 'schnell', 'protein'],
+         ingredients=ing(('wrap', 2, 'Stück'), ('egg', 4, 'Stück'), ('cottage', 200, 'g'), ('spinach', 100, 'g'),
+                         ('tomato', 150, 'g'), ('oil', 5, 'ml'), ('salt', 1, 'g'), ('blackpepper', 1, 'g')),
+         steps=['Tomaten würfeln und leicht salzen. Eier mit der Hälfte des Hüttenkäses, Salz und Pfeffer verquirlen.',
+                'Spinat im Öl 1 Minute zusammenfallen lassen. Eimasse zugeben und bei kleiner Hitze 3–4 Minuten cremig stocken lassen.',
+                'Tortillas in einer trockenen Pfanne je 30 Sekunden pro Seite erwärmen.',
+                'Rührei, Tomaten und restlichen Hüttenkäse auf die Tortillas geben, Seiten einschlagen und aufrollen.'],
+         why='Eier und Hüttenkäse liefern zusammen über 30 g Protein, die Tortilla die Kohlenhydrate für den Vormittag.',
+         tip='Zum Mitnehmen den Wrap fest in Backpapier wickeln – dann hält er und bleibt warm.',
+         image='assets/food-28.webp'),
+    dict(id='asia-hack-pfanne', title='Asia-Hackpfanne mit grünen Bohnen',
+         description='Krümelig gebratenes Rinderhack mit Ingwer, Knoblauch und knackigen Bohnen auf Reis.',
+         diet='fleisch', totalMinutes=20, activeMinutes=15, mealPrep=True,
+         tags=['kraft', 'lauf', 'prep', 'schnell', 'protein', 'carbs'],
+         ingredients=ing(('beeflean', 400, 'g'), ('rice', 140, 'g'), ('greenbeans', 400, 'g'), ('soy', 30, 'ml'),
+                         ('ginger', 10, 'g'), ('garlic', 2, 'Zehe'), ('scallion', 1, 'Bund'), ('oil', 10, 'ml'), ('sesame', 5, 'g')),
+         steps=['Reis nach Packungsangabe garen. Ingwer und Knoblauch fein hacken, Frühlingszwiebeln in Ringe schneiden.',
+                'Hack im heißen Öl 5–6 Minuten scharf und krümelig braten, bis es Farbe hat.',
+                'Bohnen, Ingwer, Knoblauch und das Weiße der Frühlingszwiebeln zugeben und 5 Minuten mitbraten.',
+                'Mit Sojasauce ablöschen, 1 Minute einkochen. Mit Frühlingszwiebelgrün und Sesam auf Reis servieren.'],
+         why='Mageres Rinderhack bringt viel Protein bei wenig Fett, dazu Eisen und B12. Die Bohnen machen satt, der Reis füllt die Speicher.',
+         tip='Das Hack nicht zu früh wenden – erst wenn es unten braun ist, entsteht der Geschmack. TK-Bohnen direkt gefroren in die Pfanne.',
+         image='assets/food-29.webp'),
+    dict(id='haehnchen-brokkoli-pasta', title='Cremige Hähnchen-Brokkoli-Pasta',
+         description='Pasta, Hähnchen und Brokkoli in einer leichten Frischkäse-Parmesan-Sauce.',
+         diet='fleisch', totalMinutes=25, activeMinutes=20, mealPrep=True,
+         tags=['kraft', 'lauf', 'comfort', 'prep', 'protein'],
+         ingredients=ing(('pasta', 160, 'g'), ('chicken', 300, 'g'), ('broccoli', 400, 'g'), ('creamlight', 100, 'g'),
+                         ('parmesan', 20, 'g'), ('garlic', 2, 'Zehe'), ('oil', 10, 'ml'), ('salt', 2, 'g'), ('blackpepper', 1, 'g')),
+         steps=['Pasta in Salzwasser garen. Brokkoli in kleine Röschen teilen und die letzten 4 Minuten mitkochen. 150 ml Kochwasser abnehmen, dann abgießen.',
+                'Hähnchen in Würfel schneiden, salzen und im Öl 6–7 Minuten rundum goldbraun braten, bis es durchgegart ist. Knoblauch die letzte Minute mitbraten.',
+                'Frischkäse und das Kochwasser zugeben und glatt rühren. Die Hälfte des Parmesans unterrühren.',
+                'Pasta und Brokkoli untermischen, pfeffern und mit dem restlichen Parmesan servieren.'],
+         why='Hähnchen und Parmesan liefern viel Protein, der Frischkäse light macht die Sauce cremig, ohne dass es eine Sahnebombe wird.',
+         tip='Das stärkehaltige Kochwasser ist das Geheimnis der Sauce: Es bindet den Frischkäse und hält die Pasta auch aufgewärmt saftig.',
+         image='assets/food-30.webp'),
+    dict(id='gebratener-reis', title='Gebratener Reis mit Ei und Tofu',
+         description='Reis vom Vortag, scharf gebraten mit Erbsen, Karotte, Rührei und Tofu.',
+         diet='vegetarisch', totalMinutes=20, activeMinutes=15, mealPrep=True,
+         tags=['lauf', 'comfort', 'prep', 'schnell', 'protein', 'carbs'],
+         ingredients=ing(('rice', 160, 'g'), ('egg', 4, 'Stück'), ('tofu', 200, 'g'), ('peas', 200, 'g'),
+                         ('carrot', 150, 'g'), ('scallion', 1, 'Bund'), ('soy', 30, 'ml'), ('oil', 15, 'ml')),
+         steps=['Den Reis am besten schon am Vortag garen und kalt stellen. Tofu zerbröseln, Karotte fein würfeln, Frühlingszwiebeln in Ringe schneiden.',
+                'Tofu in der Hälfte des Öls 5 Minuten knusprig braten. Karotte, Erbsen und das Weiße der Frühlingszwiebeln 3 Minuten mitbraten.',
+                'Alles an den Rand schieben, Eier in die Mitte geben, kurz stocken lassen und grob zerteilen.',
+                'Restliches Öl und den Reis zugeben, 4 Minuten unter Wenden scharf braten. Mit Sojasauce würzen, Frühlingszwiebelgrün darüber.'],
+         why='Ei und Tofu bringen zusammen über 40 g Protein pro Portion, der Reis liefert die Kohlenhydrate. Ideal, um Reste zu verwerten.',
+         tip='Frisch gekochter Reis klebt – kalter Reis vom Vortag wird locker und röstig. Die Pfanne richtig heiß werden lassen.',
+         image='assets/food-31.webp'),
+]
+for r in NEW2:
+    r.setdefault('difficulty', 'Einfach')
+    r.setdefault('baseServings', 2)
+    r['addedAt'] = '2026-11-06'
+recipes.extend(NEW2)
 for r in recipes:
     if r['id'] == 'porridge':
         r['meal'] = 'fruehstueck'
@@ -181,6 +269,16 @@ LIGHT = {
         note='Weniger Haferflocken, mehr Skyr, ohne Honig – die Beeren bringen genug Süße.'),
     'huettenkaese-ruehrei': dict(qty={'egg': 3, 'bread': 60, 'cottage': 300, 'spinach': 150},
         note='Eine Scheibe Brot statt zwei, ein Ei weniger, dafür mehr Hüttenkäse und Spinat.'),
+    'protein-pancakes': dict(qty={'oats': 60, 'banana': 50, 'skyr': 350, 'berries': 200},
+        note='Weniger Haferflocken und Banane, dafür ein Ei-Skyr-Teig mit mehr Skyr. Die Pancakes werden etwas dünner – kleiner backen, dann klappt das Wenden.'),
+    'fruehstueckswrap': dict(qty={'cottage': 250, 'spinach': 150, 'tomato': 200}, swap={'wrap': ('lettuce', 120)},
+        note='Statt Tortilla große Römersalat-Blätter als Hülle. Dafür mehr Hüttenkäse, Spinat und Tomaten.'),
+    'asia-hack-pfanne': dict(qty={'rice': 60, 'greenbeans': 550, 'oil': 5, 'beeflean': 430},
+        note='Weniger als die halbe Reismenge, dafür mehr Bohnen, etwas mehr Hack und weniger Öl – mageres Hack brät auch so schön krümelig.'),
+    'haehnchen-brokkoli-pasta': dict(qty={'broccoli': 500, 'chicken': 320, 'creamlight': 80}, swap={'pasta': ('lentilpasta', 110)},
+        note='Linsennudeln statt Pasta, mehr Brokkoli und Hähnchen, etwas weniger Frischkäse. Linsennudeln nur 6–8 Minuten kochen, Brokkoli dann von Anfang an mit ins Wasser.'),
+    'gebratener-reis': dict(qty={'rice': 70, 'tofu': 250, 'oil': 8}, add=[('broccoli', 250, 'g')],
+        note='Halbe Reismenge, mehr Tofu und klein geschnittener Brokkoli, der mit Karotte und Erbsen in die Pfanne kommt.'),
 }
 
 

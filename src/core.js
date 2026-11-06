@@ -1,6 +1,6 @@
 // Reine Logik ohne DOM – testbar mit node (tools/test-core.mjs)
 
-export const VERSION = '2.1.0';
+export const VERSION = '2.2.0';
 export const groups = ['Obst & Gemüse', 'Kühlregal', 'Fleisch / Protein', 'Trockenwaren', 'Gewürze', 'Sonstiges'];
 export const units = ['g', 'kg', 'ml', 'l', 'Stück', 'Zehe', 'Bund', 'Packung', 'EL', 'TL'];
 
@@ -43,7 +43,8 @@ export const weekdays = [[1, 'Montag'], [2, 'Dienstag'], [3, 'Mittwoch'], [4, 'D
 
 export const fresh = () => ({
   version: 2, theme: 'system', lightMode: false, rhythm: { ...defaultRhythm }, override: null,
-  favorites: [], pantry: ['salt', 'blackpepper', 'oil', 'herbs', 'paprika', 'cumin', 'curry', 'cinnamon'], history: {}, plan: [], checks: {}, extras: [], weekStarted: Date.now()
+  favorites: [], pantry: ['salt', 'blackpepper', 'oil', 'herbs', 'paprika', 'cumin', 'curry', 'cinnamon'], history: {}, plan: [], checks: {}, extras: [], weekStarted: Date.now(),
+  custom: {}
 });
 
 export const norm = s => String(s).trim().toLocaleLowerCase('de').replace(/\s+/g, ' ');
@@ -105,6 +106,61 @@ export function lightChanges(r, foods) {
   }
   const lightIds = new Set(r.light.ingredients.flatMap(i => [i.foodId, i.replaces].filter(Boolean)));
   for (const i of r.ingredients) if (!lightIds.has(i.foodId)) out.push({ type: 'remove', text: `ohne ${foods[i.foodId].name}` });
+  return out;
+}
+
+// ---------- Eigene Versionen: der Nutzer kann je Rezept und Version die Zutatenliste ändern.
+// Gespeichert wird die komplette Liste in Rezept-Grundmengen (baseServings), getrennt nach normal/light.
+const dietFrom = (list, foods) => list.some(i => foods[i.foodId]?.kind === 'meat') ? 'fleisch'
+  : list.some(i => foods[i.foodId]?.kind === 'fish') ? 'lachs' : 'vegetarisch';
+const plantOnly = (list, foods) => !list.some(i => foods[i.foodId]?.kind);
+
+export function applyCustom(base, custom = {}, foods) {
+  return base.map(r => {
+    const c = custom[r.id];
+    if (!c || (!c.normal && !c.light)) return r;
+    const out = { ...r, mine: { normal: !!c.normal, light: !!(c.light && r.light) } };
+    if (c.normal) {
+      out.ingredients = c.normal;
+      out.diet = dietFrom(c.normal, foods);
+      out.vegan = out.diet === 'vegetarisch' && plantOnly(c.normal, foods);
+    }
+    if (c.light && r.light) out.light = { ...r.light, ingredients: c.light, vegan: dietFrom(c.light, foods) === 'vegetarisch' && plantOnly(c.light, foods) };
+    return out;
+  });
+}
+
+export const isMine = (r, variant) => !!r.mine?.[variant === 'light' ? 'light' : 'normal'];
+
+export function sameList(a, b) {
+  if (a.length !== b.length) return false;
+  return a.every((i, n) => i.foodId === b[n].foodId && i.unit === b[n].unit && Math.abs(i.quantity - b[n].quantity) < 1e-6);
+}
+
+// Unterschiede eigene Version -> Original, je Zutat: 'mehr' | 'weniger' | 'neu'; dazu entfernte Zutaten
+export function mineChanges(list, original) {
+  const orig = new Map(original.map(i => [i.foodId, i])), marks = new Map();
+  for (const i of list) {
+    const o = orig.get(i.foodId);
+    if (!o) marks.set(i.foodId, 'von dir');
+    else { const a = base(i.quantity, i.unit).quantity, b = base(o.quantity, o.unit).quantity; if (Math.abs(a - b) > 1e-6) marks.set(i.foodId, a > b ? 'mehr' : 'weniger'); }
+  }
+  const own = new Set(list.map(i => i.foodId));
+  return { marks, removed: original.filter(i => !own.has(i.foodId)).map(i => i.foodId) };
+}
+
+// Zahl aus einem Eingabefeld ("1,5", " 60 ") -> Number oder NaN
+export const parseNum = s => { const t = String(s).trim().replace(',', '.'); return /^\d*\.?\d+$/.test(t) ? Number(t) : NaN; };
+
+function cleanList(v, foods) {
+  if (!Array.isArray(v) || !v.length || v.length > 30) return null;
+  const seen = new Set(), out = [];
+  for (const i of v) {
+    if (!i || !isStr(i.foodId) || !foods[i.foodId] || seen.has(i.foodId)) return null;
+    if (!Number.isFinite(i.quantity) || i.quantity <= 0 || i.quantity > 100000 || !units.includes(i.unit)) return null;
+    seen.add(i.foodId);
+    out.push({ foodId: i.foodId, quantity: i.quantity, unit: i.unit, ...(isStr(i.replaces) && foods[i.replaces] ? { replaces: i.replaces } : {}) });
+  }
   return out;
 }
 
@@ -220,5 +276,12 @@ export function normalize(raw, foods, recipeIds) {
     category: groups.includes(i.category) ? i.category : 'Sonstiges', checked: !!i.checked
   }));
   if (Number.isFinite(raw.weekStarted)) s.weekStarted = raw.weekStarted;
+  if (raw.custom && typeof raw.custom === 'object' && !Array.isArray(raw.custom))
+    for (const [id, c] of Object.entries(raw.custom)) {
+      if (!ids.has(id) || !c || typeof c !== 'object') continue;
+      const out = {};
+      for (const v of ['normal', 'light']) { const l = cleanList(c[v], foods); if (l) out[v] = l; }
+      if (out.normal || out.light) s.custom[id] = out;
+    }
   return s;
 }

@@ -210,6 +210,53 @@ const D = {
       + scatter(z, 13, 45, I.cottage) + scatter(Z.ellipse(C + 65, C - 5, 100, 110), 42, 6, (x, y) => I.spinach(x, y, .8))
       + [[C + 150, C + 140], [C + 75, C + 185], [C + 190, C + 60]].map(([x, y]) => I.tomatoSlice(x, y, .62)).join('')
       + scatter(z, 12, 60, I.pepperGrain) + herbs(z, 16), { vessel: 'plate', tint: 0 });
+  },
+  // ---------------------------------------------------------------- November 2026
+  'protein-pancakes': () => {
+    const cake = (x, y, r) => `<g filter="url(#sh)"><path d="${blob(x, y, r, r * .95, .05, 14)}" fill="#c98a3c"/><path d="${blob(x - 3, y - 3, r - 7, r * .95 - 7, .06, 14)}" fill="#e2ae5f"/><path d="${blob(x - 8, y - 9, r * .55, r * .5, .1, 10)}" fill="#ebc27a" opacity=".7"/></g>`;
+    const top = Z.ellipse(C + 15, C - 5, 95, 85), av = [[C + 5, C - 25, 40]];
+    return frame(cake(C - 55, C + 60, 150) + cake(C + 30, C + 15, 145) + cake(C + 15, C - 5, 140)
+      + `<path d="${blob(C + 25, C + 10, 92, 80, .18, 12)}" fill="#7b2346" opacity=".88" filter="url(#shs)"/>`
+      + I.dollop(C + 5, C - 25, 34)
+      + scatter(top, 22, 9, I.blueberry, { avoid: av, out: av, radius: 15 })
+      + scatter(top, 26, 6, I.raspberry, { avoid: av, out: av, radius: 15 })
+      + scatter(Z.ellipse(C + 15, C - 5, 130, 120), 7, 70, (x, y) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(rnd(.8, 1.6))}" fill="#8a5a2b" opacity=".6"/>`)
+      + I.strawberry(C - 170, C + 150) + I.blueberry(C - 140, C + 185) + I.blueberry(C - 190, C + 110), { vessel: 'plate', tint: 1 });
+  },
+  'fruehstueckswrap': () => {
+    const fill = (cx, cy) => scatter(Z.ellipse(cx, cy, 34, 22), 11, 26, I.scramble) + scatter(Z.ellipse(cx, cy, 30, 18), 9, 10, I.cottage)
+      + scatter(Z.ellipse(cx, cy, 30, 18), 14, 6, (x, y) => `<rect x="${f(x - 4)}" y="${f(y - 4)}" width="8" height="8" rx="2" fill="#d23d28"/>`);
+    return frame(scatter(Z.and(Z.bowl(30), ring(165, 240)), 40, 9, (x, y) => I.spinach(x, y, .8))
+      + I.wrapHalf(C - 35, C - 70, 22, 1) + fill(C - 92, C - 92)
+      + I.wrapHalf(C + 35, C + 70, 202, 1) + fill(C + 92, C + 92)
+      + [[C + 150, C - 135], [C + 195, C - 60], [C - 175, C + 120]].map(([x, y]) => I.tomatoSlice(x, y, .6)).join('')
+      + scatter(Z.and(Z.bowl(30), ring(150, 240)), 18, 26, I.pepperGrain), { vessel: 'plate', tint: 2 });
+  },
+  'asia-hack-pfanne': () => {
+    const z = Z.wedge(235, 465, 15, RF + 5), av = [];
+    return frame(rice(105, 235) + sauce(wedge(235, 465), '#5a3018', ['#4a2612', '#73411f'], 160)
+      + scatter(z, 22, 30, (x, y) => I.greenBean(x, y), { out: av, radius: 14 })
+      + scatter(z, 15, 110, I.mince, { avoid: av })
+      + scatter(Z.wedge(235, 465, 0, RF), 11, 55, I.scallion)
+      + scatter(Z.wedge(235, 465, 0, RF), 10, 150, (x, y) => I.sesame(x, y)), { tint: 2 });
+  },
+  'haehnchen-brokkoli-pasta': () => {
+    const av = [];
+    return frame(sauce(`M0 0H720V720H0Z`, '#efe1bc', ['#e6d3a6', '#f6ecd0'], 160)
+      + scatter(Z.bowl(15), 46, 9, (x, y) => I.broccoli(x, y, .8), { out: av, radius: 34 })
+      + scatter(Z.bowl(15), 42, 11, (x, y) => I.chicken(x, y, .78), { avoid: av, out: av, radius: 26 })
+      + scatter(all, 25, 80, I.penne, { avoid: av })
+      + scatter(Z.bowl(10), 15, 55, I.shaving) + scatter(all, 9, 160, I.pepperGrain) + herbs(all, 14), { tint: 1 });
+  },
+  'gebratener-reis': () => {
+    const av = [];
+    const pea = (x, y) => `<g filter="url(#shs)"><circle cx="${f(x)}" cy="${f(y)}" r="${f(rnd(6, 7.2))}" fill="${A.pick(['#5f9f33', '#6aa83a', '#76b444'])}"/><circle cx="${f(x - 2)}" cy="${f(y - 2.2)}" r="2" fill="#b5dc7d" opacity=".8"/></g>`;
+    return frame(sauce(`M0 0H720V720H0Z`, '#d9b57a', ['#c99a55', '#e6c993'], 260) + scatter(all, 6.3, 2600, (x, y) => I.grain(x, y))
+      + scatter(Z.bowl(10), 30, 22, I.scramble, { out: av, radius: 16 })
+      + scatter(Z.bowl(10), 13, 60, I.tofuCrumb, { avoid: av })
+      + scatter(Z.bowl(10), 17, 70, pea, { avoid: av })
+      + scatter(Z.bowl(10), 20, 45, (x, y) => `<rect x="${f(x - 5)}" y="${f(y - 5)}" width="10" height="10" rx="2.5" fill="#ee8a2c" filter="url(#shs)"/>`, { avoid: av })
+      + scatter(all, 12, 70, I.scallion), { vessel: 'pan', tint: 0 });
   }
 };
 

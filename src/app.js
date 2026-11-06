@@ -3,7 +3,7 @@ import { open, read, write } from './store.js';
 import { icon } from './icons.js';
 
 const app = document.querySelector('#app'), dialog = document.querySelector('#dialog');
-let catalog, foods, recipes, R = {}, state;
+let catalog, foods, recipes, R = {}, B = {}, baseRecipes = [], state, ed = null;
 let route = 'home', current = null, servings = 2, variant = 'normal', query = '', filters = [], sort = 'suggest', seed = 0;
 let queue = Promise.resolve(), toastTimer, lastFocus, pendingRestore, undoState = null, installEvent = null, hideDone = false;
 let cook = null, timer = null, wakeLock = null;
@@ -42,6 +42,7 @@ function change(fn, { redraw = true, undo = false } = {}) {
     fn(next);
     await write(next);
     state = next;
+    rebuild();
     if (undo) undoState = before;
     theme();
     if (redraw) render();
@@ -51,9 +52,18 @@ function change(fn, { redraw = true, undo = false } = {}) {
   return queue;
 }
 
+// Rezepte inkl. eigener Versionen neu ableiten (Original bleibt in B)
+function rebuild() {
+  recipes = C.applyCustom(baseRecipes, state.custom, foods);
+  R = Object.fromEntries(recipes.map(r => [r.id, r]));
+  if (current) current = R[current.id];
+  if (cook) cook.recipe = R[cook.recipe.id];
+}
+
 function go(hash) { if (location.hash === '#' + hash) routing(); else location.hash = hash; }
 
 function routing() {
+  if (!state) return; // Hash-Wechsel während des Starts – boot() ruft routing() selbst auf
   close();
   const [path, qs = ''] = location.hash.slice(1).split('?');
   const parts = (path || 'home').split('/'), params = new URLSearchParams(qs);
@@ -183,11 +193,12 @@ const allRecipes = () => `${top()}<main>${heading('Dein Rezeptkasten', 'Worauf h
 function detail() {
   const r = current, n = C.nutrients(r, foods, variant), nn = C.nutrients(r, foods, 'normal'), nl = C.nutrients(r, foods, 'light');
   const h = state.history[r.id], p = planned(r.id), light = variant === 'light';
-  const changes = new Map();
+  const changes = new Map(), mine = C.isMine(r, variant);
   if (light) for (const i of r.light.ingredients) {
     const o = r.ingredients.find(x => x.foodId === i.foodId);
     changes.set(i.foodId, i.replaces ? 'getauscht' : !o ? 'neu' : o.quantity > i.quantity ? 'weniger' : o.quantity < i.quantity ? 'mehr' : '');
   }
+  const own = mine ? C.mineChanges(C.ingredientsOf(r, variant), C.ingredientsOf(B[r.id], variant)) : null;
   const delta = k => light && num(nl[k] - nn[k]) !== 0 ? `<em>${num(nl[k] - nn[k]) > 0 ? '+' : ''}${num(nl[k] - nn[k])}</em>` : '';
   const steps = r.steps.map(s => s.replace(/(\d+) ml/g, (_, x) => C.qty(Number(x) * servings / r.baseServings, 'ml') + ' ml'));
   const dt = C.dayTypes[today()];
@@ -213,11 +224,13 @@ function detail() {
       ${light ? `<section class="light-box">${icon('feather')}<div><h3>Das ist anders</h3><p>${esc(r.light.note)}</p>
         <div class="change-chips">${C.lightChanges(r, foods).map(c => `<span class="${c.type}">${esc(c.text)}</span>`).join('')}</div></div></section>` : ''}
 
-      <section><div class="section-heading"><h2>Zutaten</h2><div class="stepper">${b('minus', '', 'minus', 'icon-button', 'aria-label="Weniger Portionen" ' + (servings === 1 ? 'disabled' : ''))}<span aria-live="polite"><b>${servings}</b> ${servings === 1 ? 'Portion' : 'Portionen'}</span>${b('plus', '', 'plus', 'icon-button', 'aria-label="Mehr Portionen" ' + (servings === 12 ? 'disabled' : ''))}</div></div>
+      <section><div class="section-heading"><h2>Zutaten${mine ? ' <em class="mine-tag">Deine Version</em>' : ''}</h2><div class="stepper">${b('minus', '', 'minus', 'icon-button', 'aria-label="Weniger Portionen" ' + (servings === 1 ? 'disabled' : ''))}<span aria-live="polite"><b>${servings}</b> ${servings === 1 ? 'Portion' : 'Portionen'}</span>${b('plus', '', 'plus', 'icon-button', 'aria-label="Mehr Portionen" ' + (servings === 12 ? 'disabled' : ''))}</div></div>
         <ul class="ingredients">${C.scaled(r, variant, servings).map(i => {
-          const ch = changes.get(i.foodId);
-          return `<li><span>${esc(foods[i.foodId].name)}${ch ? `<small class="ch ${ch}">${ch}</small>` : ''}${state.pantry.includes(i.foodId) ? '<small>im Vorrat</small>' : ''}</span><b>${C.amount(i.quantity, i.unit)}</b></li>`;
-        }).join('')}</ul></section>
+          const ch = changes.get(i.foodId), m = own?.marks.get(i.foodId);
+          return `<li><span>${esc(foods[i.foodId].name)}${m ? `<small class="ch mine">${m}</small>` : ch ? `<small class="ch ${ch}">${ch}</small>` : ''}${state.pantry.includes(i.foodId) ? '<small>im Vorrat</small>' : ''}</span><b>${C.amount(i.quantity, i.unit)}</b></li>`;
+        }).join('')}</ul>
+        ${own?.removed.length ? `<p class="removed-note">Weggelassen: ${own.removed.map(id => esc(foods[id].name)).join(', ')}</p>` : ''}
+        ${b('customize', mine ? 'Deine Version bearbeiten' : 'Mengen & Zutaten anpassen', 'edit', 'text-button customize')}</section>
 
       <section><h2>So geht’s</h2>${light ? `<p class="step-note">${icon('feather')}Leicht-Version: ${esc(r.light.note)}</p>` : ''}
         <ol class="steps">${steps.map((s, i) => `<li><span>${i + 1}</span><p>${esc(s)}</p></li>`).join('')}</ol></section>
@@ -245,7 +258,7 @@ function week() {
   const row = p => {
     const r = R[p.recipeId], n = C.nutrients(r, foods, p.variant);
     return `<article class="plan-card ${p.cooked ? 'cooked' : ''}">
-      <a href="#recipe/${r.id}" class="plan-main">${thumb(r)}<span><b>${esc(r.title)}</b><small>${kcalFmt(n.kcal)} kcal · ${num(n.protein)} g Protein · ${r.totalMinutes} Min.</small></span></a>
+      <a href="#recipe/${r.id}" class="plan-main">${thumb(r)}<span><b>${esc(r.title)}</b><small>${kcalFmt(n.kcal)} kcal · ${num(n.protein)} g Protein · ${r.totalMinutes} Min.${C.isMine(r, p.variant) ? ' · deine Version' : ''}</small></span></a>
       <div class="plan-tools">
         ${b('planvariant', p.variant === 'light' ? icon('feather') + 'Leicht' : 'Normal', '', 'pill ' + (p.variant === 'light' ? 'light' : ''), did(p.id) + ' aria-label="Version wechseln"')}
         <div class="mini-stepper">${b('planminus', '', 'minus', 'icon-button sm', did(p.id) + ' aria-label="Weniger Portionen" ' + (p.servings === 1 ? 'disabled' : ''))}<span>${p.servings}<small> Port.</small></span>${b('planplus', '', 'plus', 'icon-button sm', did(p.id) + ' aria-label="Mehr Portionen" ' + (p.servings === 12 ? 'disabled' : ''))}</div>
@@ -344,7 +357,8 @@ function settings() {
     <section class="settings-section"><h2>Erscheinungsbild</h2><div class="segmented">${[['light', 'Hell', 'sun'], ['dark', 'Dunkel', 'moon'], ['system', 'System', 'settings']].map(([id, l, i]) =>
       b('theme', l, i, id === state.theme ? 'active' : '', did(id) + ` aria-pressed="${id === state.theme}"`)).join('')}</div></section>
     <section class="settings-section"><h2>Deine Küche</h2>
-      <button type="button" data-action="nav" data-id="pantry" class="setting-link">${icon('box')}<span><b>Vorräte</b><small>${state.pantry.length} Zutaten als vorhanden markiert</small></span>${icon('chevron')}</button></section>
+      <button type="button" data-action="nav" data-id="pantry" class="setting-link">${icon('box')}<span><b>Vorräte</b><small>${state.pantry.length} Zutaten als vorhanden markiert</small></span>${icon('chevron')}</button>
+      ${mineList()}</section>
     ${installEvent ? `<section class="settings-section"><h2>App</h2>${b('install', 'Auf dem Startbildschirm installieren', 'install', 'secondary wide')}</section>` : ''}
     <section class="settings-section"><h2>Daten sichern</h2><p>Deine Daten liegen nur auf diesem Gerät. Ein Backup brauchst du vor einem Handywechsel oder wenn du Browserdaten löschst. Backups der alten Android-App werden ebenfalls übernommen.</p>
       <div class="toolbar">${b('export', 'Backup speichern', 'download', 'secondary')}${b('import', 'Backup laden', 'upload', 'secondary')}</div>
@@ -355,6 +369,13 @@ function settings() {
       <details><summary>Privatsphäre</summary><p>Kein Konto, keine Analytics, keine Werbung. Rezepte und Bilder sind öffentlich auf GitHub; deine Einträge (Plan, Einkauf, Favoriten, Vorräte) liegen nur lokal im Browser dieses Geräts.</p></details></section>
     <div class="about"><img src="assets/mark.svg" width="48" height="48" alt=""><b>Tischzeit</b><span>Version ${C.VERSION} · ${recipes.length} Rezepte</span></div>
   </main>`;
+}
+
+function mineList() {
+  const list = Object.entries(state.custom).filter(([id]) => R[id]);
+  if (!list.length) return '';
+  return `<div class="mine-list"><p class="eyebrow">Deine Versionen</p>${list.map(([id, c]) =>
+    `<a class="setting-link" href="#recipe/${id}">${thumb(R[id])}<span><b>${esc(R[id].title)}</b><small>${[c.normal && 'Normal', c.light && 'Leicht'].filter(Boolean).join(' & ')} angepasst</small></span>${icon('chevron')}</a>`).join('')}</div>`;
 }
 
 const pantry = () => `${top('settings')}<main>${heading('Ein Blick in den Schrank', 'Vorräte.', 'Markierte Zutaten erscheinen im Einkauf unter „Vermutlich im Vorrat“ statt in der Hauptliste.')}
@@ -404,13 +425,80 @@ function itemForm(id) {
     ${i ? b('deleteitem', 'Artikel löschen', 'trash', 'text-button danger', did(i.id)) : ''}</form>`);
 }
 
+// ---------------------------------------------------------------- Eigene Version eines Rezepts
+// ed.items enthält Mengen in Rezept-Grundmengen; angezeigt wird für ed.s Portionen.
+const edNum = q => new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2, useGrouping: false }).format(Math.round(q * 100) / 100);
+const edLive = () => ed.items.filter(i => !i.zero);
+
+function openEditor() {
+  ed = { id: current.id, v: variant, s: servings, items: structuredClone(C.ingredientsOf(current, variant)).map(({ foodId, quantity, unit, replaces }) => ({ foodId, quantity, unit, ...(replaces ? { replaces } : {}) })) };
+  show(`<div id="editor">${editorHtml()}</div>`);
+}
+
+function edPreview() {
+  const r = R[ed.id], a = C.nutrients(B[ed.id], foods, ed.v), n = C.nutrients({ ...r, ingredients: edLive(), light: null }, foods, 'normal');
+  return [['kcal', 'kcal', ''], ['protein', 'Protein', ' g'], ['carbs', 'Kohlenh.', ' g'], ['fat', 'Fett', ' g']].map(([k, l, u]) => {
+    const d = num(n[k]) - num(a[k]);
+    return `<div><b>${num(n[k])}<small>${u}</small></b><span>${l}</span>${d ? `<em>${d > 0 ? '+' : ''}${d}</em>` : ''}</div>`;
+  }).join('');
+}
+
+function editorHtml() {
+  const r = R[ed.id], k = ed.s / r.baseServings, orig = new Map(C.ingredientsOf(B[ed.id], ed.v).map(i => [i.foodId, i]));
+  const used = new Set(ed.items.map(i => i.foodId)), light = ed.v === 'light';
+  const options = C.groups.map(g => {
+    const l = Object.values(foods).filter(f => f.category === g && !used.has(f.id)).sort((a, c) => a.name.localeCompare(c.name, 'de'));
+    return l.length ? `<optgroup label="${g}">${l.map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}</optgroup>` : '';
+  }).join('');
+  return `<h2>Deine Version</h2>
+    <p>${light ? 'Leicht-Version' : 'Normale Version'} von <b>${esc(r.title)}</b>. Trag die Mengen ein, die du wirklich nimmst. <b>0</b> lässt eine Zutat weg.</p>
+    <div class="ed-portions"><span>Mengen für</span><div class="stepper">${b('edminus', '', 'minus', 'icon-button', 'aria-label="Weniger Portionen" ' + (ed.s === 1 ? 'disabled' : ''))}<span aria-live="polite"><b>${ed.s}</b> ${ed.s === 1 ? 'Portion' : 'Portionen'}</span>${b('edplus', '', 'plus', 'icon-button', 'aria-label="Mehr Portionen" ' + (ed.s === 12 ? 'disabled' : ''))}</div></div>
+    <div class="nutrition ed-preview" id="ed-preview" aria-live="polite">${edPreview()}</div>
+    <p class="footnote left">pro Portion · Abweichung zum Original</p>
+    <ul class="ed-list">${ed.items.map((i, n) => {
+      const f = foods[i.foodId], o = orig.get(i.foodId);
+      const val = i.raw !== undefined ? i.raw : i.zero ? '0' : edNum(i.quantity * k);
+      return `<li class="${i.zero ? 'off' : ''}"><label for="ed-${n}"><span>${esc(f.name)}</span><small>${o ? `Original: ${edNum(o.quantity * k)} ${o.unit}` : 'von dir ergänzt'}</small></label>
+        <span class="ed-qty"><input id="ed-${n}" data-ed="${n}" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${esc(val)}" ${i.raw !== undefined ? 'aria-invalid="true"' : ''}><span>${i.unit}</span></span>
+        ${b('edremove', '', 'trash', 'icon-button sm', `data-n="${n}" aria-label="${esc(f.name)} entfernen"`)}</li>`;
+    }).join('')}</ul>
+    ${options ? `<label class="ed-add">${icon('plus')}<select id="ed-food" aria-label="Zutat hinzufügen"><option value="">Zutat hinzufügen …</option>${options}</select></label>` : ''}
+    <p class="error" role="alert" id="ed-error"></p>
+    <div class="toolbar">${b('close', 'Abbrechen', '', 'secondary')}${b('edsave', 'Speichern', 'check', 'primary')}</div>
+    ${C.isMine(r, ed.v) ? b('edreset', 'Original wiederherstellen', 'shuffle', 'text-button center') : ''}
+    <p class="footnote left">Nährwerte, Einkaufsliste und Kochmodus rechnen ab jetzt mit deinen Mengen. Die Kochschritte bleiben wie im Original. Gilt nur für die ${light ? 'Leicht-Version' : 'normale Version'} – die andere kannst du separat anpassen.</p>`;
+}
+
+function redrawEditor(focus) {
+  const el = dialog.querySelector('#editor');
+  if (!el) return;
+  const y = dialog.scrollTop;
+  el.innerHTML = editorHtml();
+  dialog.scrollTop = y;
+  if (focus) { const f = dialog.querySelector(focus); f?.focus(); f?.select?.(); }
+}
+
+async function saveEditor() {
+  const err = dialog.querySelector('#ed-error');
+  if (ed.items.some(i => i.raw !== undefined)) { err.textContent = 'Bitte nur Zahlen eintragen, z. B. 60 oder 1,5.'; dialog.querySelector('[aria-invalid="true"]')?.focus(); return; }
+  const list = edLive().map(({ foodId, quantity, unit, replaces }) => ({ foodId, quantity: Math.round(quantity * 1e4) / 1e4, unit, ...(replaces ? { replaces } : {}) }));
+  if (!list.length) { err.textContent = 'Mindestens eine Zutat muss bleiben.'; return; }
+  const { id, v } = ed, same = C.sameList(list, C.ingredientsOf(B[id], v));
+  close(); ed = null;
+  if (await change(s => {
+    const c = { ...(s.custom[id] || {}) };
+    if (same) delete c[v]; else c[v] = list;
+    if (c.normal || c.light) s.custom[id] = c; else delete s.custom[id];
+  }, { undo: true })) toast(same ? 'Entspricht dem Original.' : 'Deine Version ist gespeichert.', true);
+}
+
 async function restore(text) {
   try {
     if (text.length > 2e6) throw Error('Datei zu groß');
     const raw = JSON.parse(text);
-    pendingRestore = C.normalize(raw, foods, recipes.map(r => r.id));
-    const v1 = (raw.state || raw).version === 1;
-    show(`<h2>Backup übernehmen?</h2><p>${pendingRestore.favorites.length} Favoriten, ${pendingRestore.plan.length} Wochengerichte, ${pendingRestore.extras.length} eigene Einkaufsartikel, ${Object.keys(pendingRestore.history).length} gekochte Rezepte.</p>
+    pendingRestore = C.normalize(raw, foods, baseRecipes.map(r => r.id));
+    const v1 = (raw.state || raw).version === 1, nc = Object.keys(pendingRestore.custom).length;
+    show(`<h2>Backup übernehmen?</h2><p>${pendingRestore.favorites.length} Favoriten, ${pendingRestore.plan.length} Wochengerichte, ${pendingRestore.extras.length} eigene Einkaufsartikel, ${Object.keys(pendingRestore.history).length} gekochte Rezepte${nc ? `, ${nc} angepasste ${nc === 1 ? 'Rezept' : 'Rezepte'}` : ''}.</p>
       ${v1 ? '<p>Backup der alten Android-App: „Später kochen“ wird zu Favoriten, die alte Einkaufsliste zu eigenen Artikeln.</p>' : ''}<p>Deine aktuellen Einträge werden ersetzt.</p>
       <div class="toolbar">${b('close', 'Abbrechen', '', 'secondary')}${b('restore', 'Übernehmen', 'check', 'primary')}</div>`);
   } catch (e) { toast('Backup nicht geladen: ' + e.message); }
@@ -500,6 +588,14 @@ document.addEventListener('click', async e => {
   else if (a === 'deleteitem') { close(); await change(s => { s.extras = s.extras.filter(x => x.id !== id); }); }
   else if (a === 'cleardone') confirmBox('Abgehakte löschen?', 'Abgehakte eigene Artikel werden gelöscht. Zutaten aus Rezepten bleiben, bis du die Woche abschließt.', 'clear-confirm');
   else if (a === 'clear-confirm') { close(); await change(s => { s.extras = s.extras.filter(x => !x.checked); }); }
+  else if (a === 'customize') openEditor();
+  else if ((a === 'edplus' || a === 'edminus') && ed) { ed.s = Math.max(1, Math.min(12, ed.s + (a === 'edplus' ? 1 : -1))); redrawEditor(); }
+  else if (a === 'edremove' && ed) { const n = Number(el.dataset.n); ed.items.splice(n, 1); redrawEditor(ed.items.length ? `#ed-${Math.min(n, ed.items.length - 1)}` : '#ed-food'); }
+  else if (a === 'edsave' && ed) await saveEditor();
+  else if (a === 'edreset' && ed) {
+    const { id, v } = ed; close(); ed = null;
+    if (await change(s => { const c = { ...(s.custom[id] || {}) }; delete c[v]; if (c.normal || c.light) s.custom[id] = c; else delete s.custom[id]; }, { undo: true })) toast('Original wiederhergestellt.', true);
+  }
   else if (a === 'daypick') dayPicker();
   else if (a === 'setday') {
     close();
@@ -536,11 +632,31 @@ document.addEventListener('click', async e => {
 
 document.addEventListener('input', e => {
   if (e.target.id === 'search') { query = e.target.value; document.querySelector('#results').innerHTML = results(); }
+  if (e.target.dataset.ed !== undefined && ed) {
+    const t = e.target, i = ed.items[Number(t.dataset.ed)], q = C.parseNum(t.value);
+    if (!i) return;
+    delete i.raw; delete i.zero;
+    if (!Number.isFinite(q) || q > 100000) i.raw = t.value;
+    else if (q === 0) i.zero = true;
+    else i.quantity = q * R[ed.id].baseServings / ed.s;
+    t.toggleAttribute('aria-invalid', i.raw !== undefined);
+    t.closest('li').classList.toggle('off', !!i.zero);
+    dialog.querySelector('#ed-error').textContent = '';
+    dialog.querySelector('#ed-preview').innerHTML = edPreview();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.dataset?.ed !== undefined && ed) { e.preventDefault(); e.target.blur(); }
 });
 
 document.addEventListener('change', async e => {
   const t = e.target;
   if (t.id === 'sort') { sort = t.value; document.querySelector('#results').innerHTML = results(); }
+  if (t.id === 'ed-food' && t.value && ed) {
+    const f = foods[t.value], dq = ['g', 'ml'].includes(f.unit) ? 50 * ed.s : 1;
+    ed.items.push({ foodId: f.id, quantity: dq * R[ed.id].baseServings / ed.s, unit: f.unit });
+    redrawEditor(`#ed-${ed.items.length - 1}`);
+  }
   if (t.dataset.pantry) { const id = t.dataset.pantry, on = t.checked; await change(s => { s.pantry = on ? [...new Set([...s.pantry, id])] : s.pantry.filter(x => x !== id); }, { redraw: false }); }
   if (t.id === 'lightmode') { const on = t.checked; await change(s => { s.lightMode = on; }, { redraw: false }); toast(on ? 'Leicht-Versionen sind jetzt Standard.' : 'Normale Versionen sind wieder Standard.'); }
   if (t.dataset.day) await change(s => { s.rhythm[t.dataset.day] = t.value; }, { redraw: false });
@@ -583,11 +699,12 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => stat
 async function boot() {
   try {
     catalog = await (await fetch('catalog.json')).json();
-    foods = catalog.foods; recipes = catalog.recipes; R = Object.fromEntries(recipes.map(r => [r.id, r]));
+    foods = catalog.foods; baseRecipes = catalog.recipes; B = Object.fromEntries(baseRecipes.map(r => [r.id, r]));
     await open();
     const saved = await read();
-    state = saved ? C.normalize(saved, foods, recipes.map(r => r.id)) : C.fresh();
+    state = saved ? C.normalize(saved, foods, baseRecipes.map(r => r.id)) : C.fresh();
     if (!saved || saved.version !== 2) await write(state);
+    rebuild();
     theme(); routing();
     navigator.storage?.persist?.().catch(() => {});
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {

@@ -18,6 +18,10 @@ python3 tools/build_catalog.py   # nach Rezeptänderungen
 python3 tools/build_sw.py        # immer zuletzt, damit Geräte das Update laden
 ```
 
+## Eigene Versionen
+Jedes Rezept lässt sich in der App anpassen (Mengen ändern, Zutaten weglassen oder ergänzen), getrennt für Normal- und Leicht-Version.
+Gespeichert wird nur lokal (`state.custom`, im Backup enthalten); der Katalog bleibt unverändert. Zutaten tragen dafür `kind` (meat/fish/animal), damit vegetarisch/vegan auch für eigene Versionen stimmt.
+
 ## Bilder
 Alle Rezeptbilder sind gezeichnete Illustrationen im selben Stil. Neues Rezept → Komposition in `tools/illustrations.js` ergänzen, rendern, danach `tools/build_sw.py`.
 
