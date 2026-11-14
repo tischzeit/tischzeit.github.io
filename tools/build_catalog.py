@@ -32,11 +32,15 @@ food('scallion', 'Frühlingszwiebeln', 'Obst & Gemüse', 'Bund', 100, 30, 1.8, 5
 food('creamlight', 'Frischkäse light', 'Kühlregal', 'g', 1, 125, 8, 4, 8.5)
 food('parmesan', 'Parmesan', 'Kühlregal', 'g', 1, 390, 33, 0, 28)
 food('bakingpowder', 'Backpulver', 'Gewürze', 'g', 1, 100, 0, 25, 0)
+food('cream', 'Sahne (30 %)', 'Kühlregal', 'ml', 1, 292, 2.4, 3.2, 30)
+food('stock', 'Hühner- oder Gemüsebrühe', 'Trockenwaren', 'ml', 1, 4, 0.3, 0.4, 0.2)
+food('panko', 'Panko', 'Trockenwaren', 'g', 1, 360, 11, 75, 3)
+food('butter', 'Butter', 'Kühlregal', 'g', 1, 741, 0.7, 0.6, 83)
 
 MEAT = {'chicken', 'beef', 'beeflean', 'beefstrips', 'guanciale'}
 FISH = {'salmon'}
 ANIMAL = {'egg', 'feta', 'fetalight', 'quark', 'yogurt', 'skyr', 'milk', 'pecorino', 'honey', 'cottage',
-          'pesto', 'gnocchi', 'creamlight', 'parmesan'} | MEAT | FISH
+          'pesto', 'gnocchi', 'creamlight', 'parmesan', 'cream', 'butter'} | MEAT | FISH
 # Für eigene Versionen in der App: daraus wird vegetarisch/vegan/mit Fleisch neu bestimmt
 for fid, f in foods.items():
     f.pop('kind', None)
@@ -177,19 +181,22 @@ NEW2 = [
          why='Mageres Rinderhack bringt viel Protein bei wenig Fett, dazu Eisen und B12. Die Bohnen machen satt, der Reis füllt die Speicher.',
          tip='Das Hack nicht zu früh wenden – erst wenn es unten braun ist, entsteht der Geschmack. TK-Bohnen direkt gefroren in die Pfanne.',
          image='assets/food-29.webp'),
-    dict(id='haehnchen-brokkoli-pasta', title='Cremige Hähnchen-Brokkoli-Pasta',
-         description='Pasta, Hähnchen und Brokkoli in einer leichten Frischkäse-Parmesan-Sauce.',
-         diet='fleisch', totalMinutes=25, activeMinutes=20, mealPrep=True,
-         tags=['kraft', 'lauf', 'comfort', 'prep', 'protein'],
-         ingredients=ing(('pasta', 160, 'g'), ('chicken', 300, 'g'), ('broccoli', 400, 'g'), ('creamlight', 100, 'g'),
-                         ('parmesan', 20, 'g'), ('garlic', 2, 'Zehe'), ('oil', 10, 'ml'), ('salt', 2, 'g'), ('blackpepper', 1, 'g')),
-         steps=['Pasta in Salzwasser garen. Brokkoli in kleine Röschen teilen und die letzten 4 Minuten mitkochen. 150 ml Kochwasser abnehmen, dann abgießen.',
-                'Hähnchen in Würfel schneiden, salzen und im Öl 6–7 Minuten rundum goldbraun braten, bis es durchgegart ist. Knoblauch die letzte Minute mitbraten.',
-                'Frischkäse und das Kochwasser zugeben und glatt rühren. Die Hälfte des Parmesans unterrühren.',
-                'Pasta und Brokkoli untermischen, pfeffern und mit dem restlichen Parmesan servieren.'],
-         why='Hähnchen und Parmesan liefern viel Protein, der Frischkäse light macht die Sauce cremig, ohne dass es eine Sahnebombe wird.',
-         tip='Das stärkehaltige Kochwasser ist das Geheimnis der Sauce: Es bindet den Frischkäse und hält die Pasta auch aufgewärmt saftig.',
-         image='assets/food-30.webp'),
+    dict(id='knoblauch-haehnchen-pasta', title='Knoblauch-Hähnchen-Pasta mit Pilzen',
+         description='Breite Bandnudeln in kräftiger Knoblauch-Pilz-Rahmsauce, darauf scharf gebratenes Hähnchen und knusprige Brösel.',
+         diet='fleisch', totalMinutes=30, activeMinutes=25, mealPrep=False,
+         tags=['kraft', 'lauf', 'comfort', 'protein'],
+         ingredients=ing(('pasta', 160, 'g'), ('chicken', 350, 'g'), ('mushroom', 300, 'g'), ('garlic', 4, 'Zehe'),
+                         ('cream', 80, 'ml'), ('stock', 150, 'ml'), ('parmesan', 25, 'g'), ('panko', 25, 'g'),
+                         ('oil', 20, 'ml'), ('herbs', 2, 'g'), ('salt', 2, 'g'), ('blackpepper', 1, 'g')),
+         steps=['Hähnchen trocken tupfen, waagerecht halbieren, damit es gleichmäßig dünn ist, und mit Salz, Pfeffer und der Hälfte der Kräuter würzen. Knoblauch fein hacken, Pilze in Scheiben schneiden.',
+                'Panko mit 1 TL Öl und einer Prise Salz in der trockenen Pfanne 2–3 Minuten goldbraun rösten. Herausnehmen.',
+                'Restliches Öl stark erhitzen, Hähnchen hineinlegen und 4–5 Minuten nicht bewegen, bis es unten tief goldbraun ist. Wenden, 3–4 Minuten fertig braten, herausnehmen und ruhen lassen.',
+                'Pasta in Salzwasser 1 Minute kürzer als angegeben garen, 150 ml Kochwasser abnehmen.',
+                'Pilze im Bratfett ohne Rühren 4 Minuten scharf anbraten, dann Knoblauch und restliche Kräuter 1 Minute mitschwenken. Mit Brühe ablöschen, Sahne zugeben und 3 Minuten einkochen.',
+                'Pasta, Parmesan und einen Schuss Kochwasser untermischen, bis die Sauce glänzt. Hähnchen in Streifen schneiden, auf die Pasta legen und mit den Bröseln bestreuen.'],
+         why='Hähnchen und Parmesan bringen über 50 g Protein pro Portion. Der Geschmack kommt aus scharf gebratenen Pilzen und Knoblauch, deshalb reicht wenig Sahne.',
+         tip='Die Pfanne muss richtig heiß sein, und die Pilze brauchen Platz: zu viele auf einmal, und sie kochen im eigenen Saft statt zu bräunen. Wer Hähnchenbrust mit Haut bekommt, brät sie auf der Hautseite zuerst. Idee: mush.kitchen.',
+         image='assets/food-32.webp'),
     dict(id='gebratener-reis', title='Gebratener Reis mit Ei und Tofu',
          description='Reis vom Vortag, scharf gebraten mit Erbsen, Karotte, Rührei und Tofu.',
          diet='vegetarisch', totalMinutes=20, activeMinutes=15, mealPrep=True,
@@ -275,8 +282,8 @@ LIGHT = {
         note='Statt Tortilla große Römersalat-Blätter als Hülle. Dafür mehr Hüttenkäse, Spinat und Tomaten.'),
     'asia-hack-pfanne': dict(qty={'rice': 60, 'greenbeans': 550, 'oil': 5, 'beeflean': 430},
         note='Weniger als die halbe Reismenge, dafür mehr Bohnen, etwas mehr Hack und weniger Öl – mageres Hack brät auch so schön krümelig.'),
-    'haehnchen-brokkoli-pasta': dict(qty={'broccoli': 500, 'chicken': 320, 'creamlight': 80}, swap={'pasta': ('lentilpasta', 110)},
-        note='Linsennudeln statt Pasta, mehr Brokkoli und Hähnchen, etwas weniger Frischkäse. Linsennudeln nur 6–8 Minuten kochen, Brokkoli dann von Anfang an mit ins Wasser.'),
+    'knoblauch-haehnchen-pasta': dict(qty={'pasta': 110, 'chicken': 400, 'mushroom': 400, 'cream': 50, 'stock': 200, 'panko': 15, 'oil': 12},
+        note='Weniger Pasta, dafür mehr Hähnchen und Pilze. Die Sauce bleibt echt: etwas weniger Sahne, dafür mehr Brühe und das stärkehaltige Kochwasser – kein Frischkäse-Ersatz.'),
     'gebratener-reis': dict(qty={'rice': 70, 'tofu': 250, 'oil': 8}, add=[('broccoli', 250, 'g')],
         note='Halbe Reismenge, mehr Tofu und klein geschnittener Brokkoli, der mit Karotte und Erbsen in die Pfanne kommt.'),
 }

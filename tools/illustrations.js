@@ -240,13 +240,23 @@ const D = {
       + scatter(Z.wedge(235, 465, 0, RF), 11, 55, I.scallion)
       + scatter(Z.wedge(235, 465, 0, RF), 10, 150, (x, y) => I.sesame(x, y)), { tint: 2 });
   },
-  'haehnchen-brokkoli-pasta': () => {
-    const av = [];
-    return frame(sauce(`M0 0H720V720H0Z`, '#efe1bc', ['#e6d3a6', '#f6ecd0'], 160)
-      + scatter(Z.bowl(15), 46, 9, (x, y) => I.broccoli(x, y, .8), { out: av, radius: 34 })
-      + scatter(Z.bowl(15), 42, 11, (x, y) => I.chicken(x, y, .78), { avoid: av, out: av, radius: 26 })
-      + scatter(all, 25, 80, I.penne, { avoid: av })
-      + scatter(Z.bowl(10), 15, 55, I.shaving) + scatter(all, 9, 160, I.pepperGrain) + herbs(all, 14), { tint: 1 });
+  'knoblauch-haehnchen-pasta': () => {
+    const av = [[C + 5, C - 5, 130]];
+    // breite Bandnudeln als gewellte Schleifen
+    const ribbon = (x, y) => { const a = rnd(0, 360), l = rnd(110, 160), w = rnd(30, 38), k = rnd(-22, 22);
+      const d = `M${f(-l / 2)} ${f(-w / 2)} Q0 ${f(-w / 2 + k)} ${f(l / 2)} ${f(-w / 2)} L${f(l / 2)} ${f(w / 2)} Q0 ${f(w / 2 + k)} ${f(-l / 2)} ${f(w / 2)}Z`;
+      return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(a)})" filter="url(#shs)"><path d="${d}" fill="${A.pick(['#ebc76e', '#e6bf62', '#efcf80'])}" stroke="#cfa64d" stroke-width="1.5"/><path d="M${f(-l / 2 + 8)} ${f(-w / 2 + 6)} Q0 ${f(-w / 2 + k + 6)} ${f(l / 2 - 8)} ${f(-w / 2 + 6)}" stroke="#f8e6b0" stroke-width="4" fill="none" opacity=".8"/></g>`; };
+    // Hähnchenscheiben: goldbraune Oberseite mit Röststellen, heller Anschnitt
+    const slice = (k) => { const x = C - 78 + k * 31, y = C - 8 + (k - 2.5) * (k - 2.5) * 4, a = -14 + k * 6;
+      return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(a)})" filter="url(#sh)"><rect x="-21" y="-68" width="42" height="136" rx="19" fill="#f4e6cd"/><rect x="-13" y="-66" width="34" height="132" rx="16" fill="#d49a52"/>`
+        + `<ellipse cx="${f(rnd(-2, 10))}" cy="${f(rnd(-45, -25))}" rx="${f(rnd(7, 11))}" ry="${f(rnd(12, 18))}" fill="#9c5824" opacity=".75"/><ellipse cx="${f(rnd(0, 10))}" cy="${f(rnd(10, 40))}" rx="${f(rnd(6, 10))}" ry="${f(rnd(10, 16))}" fill="#a9612a" opacity=".65"/><path d="M-6 -58 Q4 -62 14 -56" stroke="#e8b979" stroke-width="3" fill="none" opacity=".8"/></g>`; };
+    const crumb = (x, y) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(rnd(2, 4.2))}" fill="${A.pick(['#c58a3c', '#d9a45a', '#b07433', '#e2b56a'])}"/>`;
+    return frame(sauce(`M0 0H720V720H0Z`, '#e6d2a6', ['#d9c08e', '#f1e1bd'], 140)
+      + scatter(all, 22, 70, ribbon)
+      + scatter(Z.bowl(25), 34, 14, (x, y) => I.mushroom(x, y, 1.15), { avoid: av })
+      + [0, 1, 2, 3, 4, 5].map(slice).join('')
+      + scatter(Z.ellipse(C + 5, C - 5, 175, 150), 5, 380, crumb)
+      + scatter(all, 9, 140, I.pepperGrain) + herbs(all, 22), { tint: 1 });
   },
   'gebratener-reis': () => {
     const av = [];
