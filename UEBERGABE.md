@@ -6,7 +6,7 @@ Rezept-App zum Vorkochen mit Leicht-Versionen, Wochenplan, Einkaufsliste und Koc
 
 ## Erledigt
 - Design „Weinrote Tischdecke“: Beige als Grund, Weinrot als Kopfbereich und Akzent, hell und dunkel
-- 36 Rezepte. Neu: Butter Chicken (35 Min), Paprika-Hack-Reispfanne, Schneller Linseneintopf, Kartoffel-Spinat-Frittata, Marokkanische Hähnchenpfanne (je 30 Min, eine Pfanne oder ein Topf)
+- 36 Rezepte, alle mit Foto (food-01 bis food-37). Neu: Butter Chicken (35 Min), Paprika-Hack-Reispfanne, Schneller Linseneintopf, Kartoffel-Spinat-Frittata, Marokkanische Hähnchenpfanne (je 30 Min, eine Pfanne oder ein Topf)
 - Rezepte ausblenden (Augen-Symbol im Rezept), wiederherstellen in den Einstellungen
 - Eigene Kochschritte für Leicht-Versionen, Mengen im Text rechnen mit den Portionen mit
 - Suche mit Umlauten, Synonymen und Tippfehlern; Zurück behält Scrollposition und Auswahl; Timer übersteht Neuladen
@@ -21,12 +21,11 @@ Rezept-App zum Vorkochen mit Leicht-Versionen, Wochenplan, Einkaufsliste und Koc
 - `NEW_SINCE` in `src/core.js` bestimmt, was als „Neu“ gilt
 
 ## Offen
-- Fotos 33–37 fehlen, bis dahin Platzhalter
 - Entscheidung: Einige ältere Leicht-Versionen sparen an der Soße (Kokos-Tofu, Erdnuss-Nudeln, Pesto-Orzo, Knoblauch-Pasta). Das Dal nutzt Light-Kokosmilch, auch normal
 - Ideen ohne Entscheidung: Resteverwaltung, Gerichte auf Wochentage legen, Notizen nach dem Kochen, mehrere Timer, Backup-Erinnerung, Packungsgrößen im Einkauf, Wochenplan aus dem Lauf-Cockpit
 
 ## Nächster Schritt
-Die fünf Fotos quadratisch auf 720×720 WebP (Qualität 82) als `assets/food-33.webp` bis `food-37.webp` ablegen (33 Butter Chicken, 34 Paprika-Hack-Reispfanne, 35 Linseneintopf, 36 Kartoffel-Spinat-Frittata, 37 Marokkanische Hähnchenpfanne), dann `build_catalog.py` und `build_sw.py` ausführen und pushen.
+Entscheidungen des Nutzers abwarten: Soßen in älteren Leicht-Versionen anpassen und/oder eine der Funktionsideen umsetzen (Empfehlung: Resteverwaltung). Neue Rezepte ohne Foto zeigen automatisch den Platzhalter, `assets/food-NN.webp` ablegen und `build_catalog.py`, `build_sw.py` ausführen.
 
 ## Relevante Dateien
 - `src/app.js` Oberfläche, `src/core.js` Logik und Datenformat, `styles.css` Farben oben
