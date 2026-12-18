@@ -20,6 +20,7 @@ python3 tools/build_sw.py        # immer zuletzt, damit Geräte das Update laden
 
 ## Regeln für Rezepte
 - Höchstens 12 Zutaten, in beiden Versionen.
+- Neue Hauptgerichte dauern höchstens 35 Minuten (die meisten 30), mit einer Pfanne oder einem Topf. Der Build meldet längere.
 - Leicht-Version: höchstens 90 % der kcal, Protein nicht niedriger, höchstens 75 % der Kohlenhydrate. Der Build meldet Verstöße.
 - Leicht-Versionen sparen an Menge und Beilagen, nie an der Soße, und nutzen keine fettreduzierten Ersatzprodukte.
 - Weicht ein Kochschritt in der Leicht-Version ab, gehört er in `LIGHT_STEPS`. Angaben in ml und g im Text rechnet die App auf die Portionen um.

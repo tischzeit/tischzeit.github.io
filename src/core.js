@@ -1,6 +1,6 @@
 // Reine Logik ohne DOM
 
-export const VERSION = '3.0.0';
+export const VERSION = '3.0.1';
 export const groups = ['Obst & Gemüse', 'Kühlregal', 'Fleisch / Protein', 'Trockenwaren', 'Gewürze', 'Sonstiges'];
 export const units = ['g', 'kg', 'ml', 'l', 'Stück', 'Zehe', 'Bund', 'Packung', 'EL', 'TL'];
 
