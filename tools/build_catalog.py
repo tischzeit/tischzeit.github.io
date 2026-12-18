@@ -37,6 +37,17 @@ food('stock', 'Hühner- oder Gemüsebrühe', 'Trockenwaren', 'ml', 1, 4, 0.3, 0.
 food('panko', 'Panko', 'Trockenwaren', 'g', 1, 360, 11, 75, 3)
 food('butter', 'Butter', 'Kühlregal', 'g', 1, 741, 0.7, 0.6, 83)
 
+# Dezember 2026 – Werte von Packungsangaben bzw. Nährwerttabellen
+food('smokedtofu', 'Räuchertofu', 'Kühlregal', 'g', 1, 170, 19, 2.8, 9)                          # Taifun Räuchertofu Klassik
+food('lentilsbrown', 'Tellerlinsen (trocken)', 'Trockenwaren', 'g', 1, 325, 24, 46, 1.6)         # Mittel Palatina, Wurzener, Müller's Mühle
+food('apricot', 'Getrocknete Aprikosen', 'Trockenwaren', 'g', 1, 240, 3, 55, 0.4)                # Mittel Rapunzel, Markttag, USDA
+food('leek', 'Lauch', 'Obst & Gemüse', 'g', 1, 25, 2.2, 3.2, 0.3)                                # Apotheken Umschau
+food('cauliflower', 'Blumenkohl', 'Obst & Gemüse', 'g', 1, 25, 1.9, 3, 0.3)                      # USDA, ohne Ballaststoffe
+food('garammasala', 'Garam Masala', 'Gewürze', 'g', 1, 347, 9.8, 43, 9.9)                        # Fuchs
+food('vegstock', 'Gemüsebrühe', 'Trockenwaren', 'ml', 1, 4, 0.3, 0.4, 0.2)
+food('mustard', 'Mittelscharfer Senf', 'Kühlregal', 'g', 1, 105, 6, 6, 6)
+food('vinegar', 'Weißweinessig', 'Gewürze', 'ml', 1, 20, 0, 0.6, 0)
+
 MEAT = {'chicken', 'beef', 'beeflean', 'beefstrips', 'guanciale'}
 FISH = {'salmon'}
 ANIMAL = {'egg', 'feta', 'fetalight', 'quark', 'yogurt', 'skyr', 'milk', 'pecorino', 'honey', 'cottage',
@@ -130,7 +141,7 @@ NEW = [
                 'Eier mit Hüttenkäse, Salz und Pfeffer verquirlen.',
                 'Spinat im Öl 1 Minute zusammenfallen lassen. Eimasse zugeben und bei kleiner Hitze 3–4 Minuten langsam stocken lassen, dabei sanft schieben.',
                 'Auf dem Brot mit den Tomaten anrichten.'],
-         why='Eier und Hüttenkäse bringen zusammen über 40 g Protein pro Teller – in 15 Minuten.',
+         why='Eier, Hüttenkäse und Brot bringen zusammen rund 34 g Protein pro Teller, und das in 15 Minuten.',
          tip='Kleine Hitze ist der ganze Trick: So bleibt das Rührei cremig und der Hüttenkäse schmilzt nur an.',
          image='assets/food-26.webp'),
 ]
@@ -152,7 +163,7 @@ NEW2 = [
                 'Beeren in einem kleinen Topf bei mittlerer Hitze 4–5 Minuten erwärmen, bis sie Saft ziehen.',
                 'Pfanne mit wenig Öl auf mittlere Hitze bringen. Pro Pancake 2 EL Teig hineingeben, 2 Minuten backen, bis sich Bläschen zeigen, wenden und 1 Minute fertig backen.',
                 'Pancakes stapeln, restlichen Skyr und die warmen Beeren darauf verteilen.'],
-         why='Haferflocken und Banane liefern Kohlenhydrate, Eier und Skyr bringen über 30 g Protein pro Portion – ganz ohne Proteinpulver.',
+         why='Haferflocken und Banane liefern Kohlenhydrate, Eier und Skyr den Großteil der rund 33 g Protein pro Portion, ganz ohne Proteinpulver.',
          tip='Mittlere Hitze ist entscheidend: Zu heiß, und die Pancakes sind außen dunkel, innen roh. Reste halten gekühlt 2 Tage und lassen sich toasten.',
          image='assets/food-27.webp'),
     dict(id='fruehstueckswrap', title='Frühstückswrap mit Rührei',
@@ -165,7 +176,7 @@ NEW2 = [
                 'Spinat im Öl 1 Minute zusammenfallen lassen. Eimasse zugeben und bei kleiner Hitze 3–4 Minuten cremig stocken lassen.',
                 'Tortillas in einer trockenen Pfanne je 30 Sekunden pro Seite erwärmen.',
                 'Rührei, Tomaten und restlichen Hüttenkäse auf die Tortillas geben, Seiten einschlagen und aufrollen.'],
-         why='Eier und Hüttenkäse liefern zusammen über 30 g Protein, die Tortilla die Kohlenhydrate für den Vormittag.',
+         why='Eier und Hüttenkäse liefern den Großteil der rund 34 g Protein, die Tortilla die Kohlenhydrate für den Vormittag.',
          tip='Zum Mitnehmen den Wrap fest in Backpapier wickeln – dann hält er und bleibt warm.',
          image='assets/food-28.webp'),
     dict(id='asia-hack-pfanne', title='Asia-Hackpfanne mit grünen Bohnen',
@@ -189,12 +200,12 @@ NEW2 = [
                          ('cream', 80, 'ml'), ('stock', 150, 'ml'), ('parmesan', 25, 'g'), ('panko', 25, 'g'),
                          ('oil', 20, 'ml'), ('herbs', 2, 'g'), ('salt', 2, 'g'), ('blackpepper', 1, 'g')),
          steps=['Hähnchen trocken tupfen, waagerecht halbieren, damit es gleichmäßig dünn ist, und mit Salz, Pfeffer und der Hälfte der Kräuter würzen. Knoblauch fein hacken, Pilze in Scheiben schneiden.',
-                'Panko mit 1 TL Öl und einer Prise Salz in der trockenen Pfanne 2–3 Minuten goldbraun rösten. Herausnehmen.',
+                'Panko mit einem kleinen Schuss vom Öl und einer Prise Salz in der Pfanne 2–3 Minuten goldbraun rösten. Herausnehmen.',
                 'Restliches Öl stark erhitzen, Hähnchen hineinlegen und 4–5 Minuten nicht bewegen, bis es unten tief goldbraun ist. Wenden, 3–4 Minuten fertig braten, herausnehmen und ruhen lassen.',
                 'Pasta in Salzwasser 1 Minute kürzer als angegeben garen, 150 ml Kochwasser abnehmen.',
                 'Pilze im Bratfett ohne Rühren 4 Minuten scharf anbraten, dann Knoblauch und restliche Kräuter 1 Minute mitschwenken. Mit Brühe ablöschen, Sahne zugeben und 3 Minuten einkochen.',
                 'Pasta, Parmesan und einen Schuss Kochwasser untermischen, bis die Sauce glänzt. Hähnchen in Streifen schneiden, auf die Pasta legen und mit den Bröseln bestreuen.'],
-         why='Hähnchen und Parmesan bringen über 50 g Protein pro Portion. Der Geschmack kommt aus scharf gebratenen Pilzen und Knoblauch, deshalb reicht wenig Sahne.',
+         why='Hähnchen und Parmesan bringen rund 45 g Protein pro Portion. Der Geschmack kommt aus scharf gebratenen Pilzen und Knoblauch, deshalb reicht wenig Sahne.',
          tip='Die Pfanne muss richtig heiß sein, und die Pilze brauchen Platz: zu viele auf einmal, und sie kochen im eigenen Saft statt zu bräunen. Wer Hähnchenbrust mit Haut bekommt, brät sie auf der Hautseite zuerst. Idee: mush.kitchen.',
          image='assets/food-32.webp'),
     dict(id='gebratener-reis', title='Gebratener Reis mit Ei und Tofu',
@@ -207,7 +218,7 @@ NEW2 = [
                 'Tofu in der Hälfte des Öls 5 Minuten knusprig braten. Karotte, Erbsen und das Weiße der Frühlingszwiebeln 3 Minuten mitbraten.',
                 'Alles an den Rand schieben, Eier in die Mitte geben, kurz stocken lassen und grob zerteilen.',
                 'Restliches Öl und den Reis zugeben, 4 Minuten unter Wenden scharf braten. Mit Sojasauce würzen, Frühlingszwiebelgrün darüber.'],
-         why='Ei und Tofu bringen zusammen über 40 g Protein pro Portion, der Reis liefert die Kohlenhydrate. Ideal, um Reste zu verwerten.',
+         why='Ei und Tofu bringen zusammen rund 30 g Protein pro Portion, der Reis liefert die Kohlenhydrate. Ideal, um Reste zu verwerten.',
          tip='Frisch gekochter Reis klebt – kalter Reis vom Vortag wird locker und röstig. Die Pfanne richtig heiß werden lassen.',
          image='assets/food-31.webp'),
 ]
@@ -216,6 +227,89 @@ for r in NEW2:
     r.setdefault('baseServings', 2)
     r['addedAt'] = '2026-11-06'
 recipes.extend(NEW2)
+
+# ---------------------------------------------------------------- Rezepte Dezember 2026 (zum Vorkochen)
+NEW3 = [
+    dict(id='butter-chicken', title='Butter Chicken mit Reis',
+         description='Zartes Hähnchen in samtiger Tomaten-Butter-Sauce, warm gewürzt und mild.',
+         diet='fleisch', totalMinutes=35, activeMinutes=25, mealPrep=True,
+         tags=['kraft', 'lauf', 'comfort', 'prep', 'protein', 'carbs'],
+         ingredients=ing(('chicken', 350, 'g'), ('rice', 160, 'g'), ('tomatocan', 400, 'g'), ('yogurt', 100, 'g'),
+                         ('cream', 80, 'ml'), ('butter', 15, 'g'), ('onion', 1, 'Stück'), ('garlic', 2, 'Zehe'),
+                         ('ginger', 10, 'g'), ('garammasala', 8, 'g'), ('salt', 3, 'g')),
+         steps=['Hähnchen in mundgerechte Stücke schneiden und mit Joghurt, der Hälfte des Garam Masala und der Hälfte des Salzes mischen. Reis nach Packungsangabe garen.',
+                'Zwiebel, Knoblauch und Ingwer fein hacken. Die Hälfte der Butter in einer großen Pfanne erhitzen, das Hähnchen darin 5–6 Minuten kräftig anbraten und herausnehmen.',
+                'Restliche Butter in die Pfanne geben und die Zwiebel 4 Minuten weich braten. Knoblauch, Ingwer und restliches Garam Masala 1 Minute mitrösten.',
+                'Tomaten und 100 ml Wasser zugeben und 10 Minuten köcheln. Wer es ganz glatt mag, püriert die Sauce kurz.',
+                'Sahne und Hähnchen einrühren und 4–5 Minuten sanft ziehen lassen, bis das Fleisch durchgegart ist. Mit dem restlichen Salz abschmecken und mit Reis servieren.'],
+         why='Hähnchenbrust und Joghurt liefern reichlich Protein, der Reis die Kohlenhydrate. Butter und Sahne sind echt, aber so dosiert, dass sie tragen statt zu beschweren.',
+         tip='Schmeckt am zweiten Tag noch besser. Beim Aufwärmen einen Schluck Wasser zugeben und nur sanft erhitzen, dann bleibt das Hähnchen zart.',
+         image='assets/food-33.webp'),
+    dict(id='gefuellte-paprika', title='Gefüllte Paprika mit Hack und Feta',
+         description='Ofenpaprika mit würziger Hack-Reis-Füllung in Tomatensauce, obendrauf gebackener Feta.',
+         diet='fleisch', totalMinutes=65, activeMinutes=25, mealPrep=True,
+         tags=['kraft', 'recovery', 'comfort', 'prep', 'protein'],
+         ingredients=ing(('pepper', 4, 'Stück'), ('beeflean', 350, 'g'), ('rice', 100, 'g'), ('feta', 80, 'g'),
+                         ('tomatocan', 400, 'g'), ('onion', 1, 'Stück'), ('garlic', 2, 'Zehe'), ('oil', 10, 'ml'),
+                         ('paprika', 4, 'g'), ('herbs', 3, 'g'), ('salt', 3, 'g'), ('blackpepper', 1, 'g')),
+         steps=['Reis 2 Minuten kürzer als angegeben garen. Ofen auf 200 °C Ober-/Unterhitze vorheizen. Von den Paprika den Deckel abschneiden und die Kerne entfernen.',
+                'Zwiebel und Knoblauch fein hacken und im Öl 3 Minuten anschwitzen. Die Hälfte davon mit Tomaten, der Hälfte der Kräuter und etwas Salz in einer Auflaufform verrühren.',
+                'Restliche Zwiebelmischung mit Hack, Reis, Paprikapulver, Pfeffer, übrigen Kräutern und Salz verkneten. Locker in die Paprika füllen.',
+                'Paprika in die Sauce setzen, Deckel danebenlegen und 30 Minuten backen.',
+                'Feta darüberbröseln und weitere 10 Minuten backen, bis die Füllung durchgegart und der Feta goldbraun ist.'],
+         why='Mageres Hack und Feta bringen viel Protein, dazu Eisen und B12. Zwei ganze Paprika pro Portion sind schon die Gemüsebeilage.',
+         tip='Standfeste, gedrungene Paprika kaufen, dann kippt nichts um. Aufgewärmt im Ofen bei 160 °C oder in der Mikrowelle fast besser als frisch.',
+         image='assets/food-34.webp'),
+    dict(id='linseneintopf', title='Linseneintopf mit Räuchertofu',
+         description='Deftiger Klassiker mit Tellerlinsen, Wurzelgemüse und knusprigem Räuchertofu, abgeschmeckt mit Essig und Senf.',
+         diet='vegetarisch', totalMinutes=55, activeMinutes=20, mealPrep=True,
+         tags=['lauf', 'recovery', 'comfort', 'prep', 'protein'],
+         ingredients=ing(('lentilsbrown', 160, 'g'), ('smokedtofu', 200, 'g'), ('potato', 300, 'g'), ('carrot', 200, 'g'),
+                         ('leek', 150, 'g'), ('onion', 1, 'Stück'), ('vegstock', 900, 'ml'), ('oil', 10, 'ml'),
+                         ('mustard', 15, 'g'), ('vinegar', 20, 'ml'), ('herbs', 2, 'g'), ('blackpepper', 1, 'g')),
+         steps=['Linsen abspülen. Zwiebel fein würfeln, Karotten, Kartoffeln und Lauch in kleine Stücke schneiden.',
+                'Räuchertofu klein würfeln und in einem großen Topf im Öl 5 Minuten rundum knusprig braten. Herausnehmen.',
+                'Zwiebel und Karotten im selben Topf 3 Minuten anschwitzen. Linsen, Kräuter und Gemüsebrühe zugeben und zugedeckt 15 Minuten köcheln.',
+                'Kartoffeln und Lauch zugeben und weitere 15–20 Minuten garen, bis die Linsen weich sind. Bei Bedarf etwas Wasser nachgießen.',
+                'Senf und Essig einrühren, mit Pfeffer und bei Bedarf Salz abschmecken und den Räuchertofu darübergeben.'],
+         why='Linsen und Räuchertofu liefern zusammen über 35 g pflanzliches Protein und viele Ballaststoffe. Satt macht das lange, Kohlenhydrate sind auch dabei.',
+         tip='Essig erst zum Schluss zugeben, sonst werden die Linsen nicht weich. Dickt über Nacht ein: beim Aufwärmen mit etwas Wasser lockern. Lässt sich gut einfrieren.',
+         image='assets/food-35.webp'),
+    dict(id='ofen-frittata', title='Ofen-Frittata mit Kartoffeln und Feta',
+         description='Dicke, saftige Eierschnitte mit Kartoffeln, Paprika und Spinat. Warm, kalt und unterwegs gut.',
+         diet='vegetarisch', totalMinutes=55, activeMinutes=15, mealPrep=True,
+         tags=['kraft', 'recovery', 'prep', 'schnell', 'protein'],
+         ingredients=ing(('egg', 6, 'Stück'), ('cottage', 200, 'g'), ('potato', 400, 'g'), ('pepper', 1, 'Stück'),
+                         ('spinach', 150, 'g'), ('onion', 1, 'Stück'), ('feta', 80, 'g'), ('oil', 10, 'ml'),
+                         ('herbs', 2, 'g'), ('salt', 2, 'g'), ('blackpepper', 1, 'g')),
+         steps=['Ofen auf 200 °C Ober-/Unterhitze vorheizen. Kartoffeln in 1 cm kleine Würfel, Paprika und Zwiebel in Streifen schneiden. Mit Öl, Kräutern und der Hälfte des Salzes in einer Auflaufform mischen und 20 Minuten backen.',
+                'Spinat in einer heißen Pfanne mit einem Spritzer Wasser 1 Minute zusammenfallen lassen und gut ausdrücken.',
+                'Eier mit körnigem Frischkäse, restlichem Salz und Pfeffer verquirlen. Spinat unter das Ofengemüse heben und die Eiermasse darübergießen.',
+                'Feta darüberbröseln. 18–20 Minuten backen, bis die Mitte gestockt ist. 5 Minuten ruhen lassen und in Stücke schneiden.'],
+         why='Eier, körniger Frischkäse und Feta bringen zusammen rund 40 g Protein pro Portion, die Kartoffeln liefern Kohlenhydrate. Die Arbeit macht der Ofen.',
+         tip='Spinat wirklich gut ausdrücken, sonst wird der Boden nass. Kalt als Schnitte im Büro genauso gut wie aufgewärmt.',
+         image='assets/food-36.webp'),
+    dict(id='haehnchen-tajine', title='Hähnchen-Tajine mit Aprikosen',
+         description='Marokkanischer Schmortopf mit Kichererbsen, Karotten und Aprikosen, dazu Couscous.',
+         diet='fleisch', totalMinutes=40, activeMinutes=20, mealPrep=True,
+         tags=['kraft', 'lauf', 'prep', 'protein', 'carbs'],
+         ingredients=ing(('chicken', 350, 'g'), ('couscous', 130, 'g'), ('chickpea', 150, 'g'), ('carrot', 250, 'g'),
+                         ('apricot', 50, 'g'), ('tomatocan', 400, 'g'), ('onion', 1, 'Stück'), ('garlic', 2, 'Zehe'),
+                         ('cumin', 4, 'g'), ('cinnamon', 1, 'g'), ('oil', 10, 'ml'), ('salt', 3, 'g')),
+         steps=['Hähnchen in große Stücke schneiden und mit der Hälfte von Kreuzkümmel und Salz würzen. Zwiebel in Streifen, Karotten in Scheiben schneiden, Aprikosen halbieren, Knoblauch hacken.',
+                'Hähnchen in einem breiten Topf im Öl 4–5 Minuten rundum anbraten und herausnehmen.',
+                'Zwiebel und Karotten im Bratfett 4 Minuten anrösten. Knoblauch, restlichen Kreuzkümmel und Zimt 1 Minute mitrösten.',
+                'Tomaten, Kichererbsen, Aprikosen und 150 ml Wasser zugeben und zugedeckt 12 Minuten schmoren.',
+                'Hähnchen zurückgeben und 6–8 Minuten sanft ziehen lassen, bis es durchgegart ist. Couscous nach Packungsangabe quellen lassen. Alles mit dem restlichen Salz abschmecken und zusammen servieren.'],
+         why='Hähnchen und Kichererbsen liefern Protein, Couscous und Aprikosen schnelle und langsame Kohlenhydrate. Passt gut vor oder nach längeren Läufen.',
+         tip='Die Aprikosen nicht weglassen, sie machen mit Zimt und Kreuzkümmel den Geschmack aus. Couscous getrennt aufbewahren, er saugt sonst die Sauce auf.',
+         image='assets/food-37.webp'),
+]
+for r in NEW3:
+    r.setdefault('difficulty', 'Einfach')
+    r.setdefault('baseServings', 2)
+    r['addedAt'] = '2026-12-18'
+recipes.extend(NEW3)
 for r in recipes:
     if r['id'] == 'porridge':
         r['meal'] = 'fruehstueck'
@@ -225,15 +319,15 @@ for r in recipes:
 # qty: neue Menge | swap: alte Zutat -> (neue Zutat, Menge) | add: (Zutat, Menge, Einheit) | remove
 LIGHT = {
     'kokos-tofu': dict(qty={'rice': 80, 'tofu': 400, 'broccoli': 450, 'oil': 5, 'coconut': 110},
-        note='Halbe Reismenge, mehr Brokkoli und Tofu. Normale Kokosmilch, nur gut die Hälfte – mit 90 ml Wasser auffüllen. Light-Kokosmilch ist nichts anderes, du sparst nur das Extra-Produkt.'),
+        note='Halbe Reismenge, mehr Brokkoli und Tofu. Normale Kokosmilch, nur gut die Hälfte, dafür mehr Wasser in der Sauce.'),
     'tomaten-tofu-pasta': dict(qty={'zucchini': 450, 'oil': 8}, swap={'pasta': ('lentilpasta', 140)},
         note='Linsennudeln statt Pasta: deutlich mehr Protein, weniger Kohlenhydrate. Garzeit laut Packung, meist nur 6–8 Minuten.'),
     'lachs-bowl': dict(qty={'rice': 70, 'salmon': 340, 'broccoli': 350, 'cucumber': 300, 'oil': 5},
         note='Weniger Reis, mehr Gemüse und etwas mehr Lachs. Der Lachs braucht kaum Öl, er bringt sein eigenes Fett mit.'),
     'carbonara': dict(qty={'pasta': 130, 'guanciale': 45, 'pecorino': 40, 'egg': 5}, add=[('zucchini', 250, 'g')],
         note='Normale Pasta, nur weniger davon – Linsennudeln geben kaum Stärke ab, und ohne Stärke bindet die Eiersauce nicht. Dafür ein Ei mehr, etwas weniger Guanciale und Pecorino, Zucchini in feinen Streifen die letzten 2 Minuten mitgaren.'),
-    'burrito-bowl': dict(qty={'rice': 40, 'kidney': 240, 'corn': 60, 'avocado': 50, 'oil': 5}, swap={'yogurt': ('skyr', 200)}, add=[('tofu', 200, 'g'), ('lettuce', 120, 'g')],
-        note='Tofu zerbröseln und mit den Gewürzen 6 Minuten knusprig braten, dann Bohnen und Mais zugeben. Nur ein Bett aus wenig Reis und viel Salat, Skyr statt Joghurt.'),
+    'burrito-bowl': dict(qty={'rice': 40, 'kidney': 240, 'corn': 0, 'tomato': 350, 'avocado': 50, 'oil': 5}, swap={'yogurt': ('skyr', 200)}, add=[('tofu', 200, 'g')],
+        note='Knuspriger, gewürzter Tofu statt Mais und viel Reis. Dazu mehr Tomaten, weniger Avocado und Skyr statt Joghurt.'),
     'chicken-potato': dict(qty={'potato': 380, 'zucchini': 400, 'oil': 10, 'chicken': 340}, swap={'yogurt': ('skyr', 200)},
         note='Weniger Kartoffeln, mehr Zucchini und Hähnchen. Skyr statt Joghurt für den Dip.'),
     'ofengnocchi': dict(qty={'gnocchi': 180, 'zucchini': 450, 'spinach': 200, 'feta': 120, 'oil': 8}, add=[('chickpea', 150, 'g')],
@@ -245,7 +339,7 @@ LIGHT = {
     'erdnuss-nudeln': dict(qty={'noodles': 80, 'tofu': 350, 'broccoli': 450, 'peanut': 25, 'oil': 5},
         note='Halbe Nudelmenge, mehr Brokkoli und Tofu. Etwas weniger Erdnussmus, dafür die Sauce mit mehr Zitrone abschmecken.'),
     'couscous-bowl': dict(qty={'couscous': 70, 'cucumber': 350, 'feta': 80}, add=[('skyr', 150, 'g')],
-        note='Halbe Couscous-Menge und etwas weniger echter Feta, dazu ein Skyr-Zitronen-Dip: Skyr mit Zitronensaft, Salz, Kräutern und 1–2 EL Wasser glatt rühren.'),
+        note='Halbe Couscous-Menge und etwas weniger echter Feta, dazu ein Skyr-Zitronen-Dip: Skyr mit etwas vom Zitronendressing glatt gerührt.'),
     'doener-bowl': dict(qty={'pita': 70, 'lettuce': 220, 'chicken': 340}, swap={'yogurt': ('skyr', 220)},
         note='Weniger Fladenbrot, mehr Salat und Hähnchen. Knoblauch-Skyr statt Joghurt.'),
     'teriyaki-lachs': dict(qty={'rice': 70, 'honey': 10, 'broccoli': 450, 'salmon': 340},
@@ -253,7 +347,7 @@ LIGHT = {
     'shakshuka': dict(qty={'bread': 40, 'oil': 5}, add=[('cottage', 200, 'g')],
         note='Weniger Brot und Öl. Körnigen Frischkäse in die Sauce geben, bevor die Eier hineinkommen – das macht sie cremig und bringt Protein.'),
     'pesto-orzo': dict(qty={'orzo': 90, 'spinach': 250, 'pesto': 25, 'oil': 0, 'chicken': 340}, add=[('zucchini', 250, 'g')],
-        note='Halbe Orzo-Menge (Wasser auf 300 ml reduzieren), gewürfelte Zucchini mitkochen. Hähnchen im eigenen Saft anbraten, Pesto sparsam.'),
+        note='Halbe Orzo-Menge mit weniger Kochwasser, dazu mitgekochte Zucchini. Hähnchen im eigenen Saft anbraten, Pesto sparsam.'),
     'hack-kartoffel': dict(qty={'potato': 350, 'zucchini': 350, 'oil': 5}, swap={'beef': ('beeflean', 300)},
         note='Mageres Rinderhack, weniger Kartoffeln und mehr Zucchini.'),
     'kartoffel-quark': dict(qty={'potato': 450, 'quark': 500, 'oil': 8},
@@ -263,16 +357,16 @@ LIGHT = {
     'pilz-reis': dict(qty={'rice': 40, 'whitebeans': 250, 'mushroom': 400, 'oil': 5}, swap={'yogurt': ('skyr', 200)}, add=[('egg', 2, 'Stück')],
         note='Weniger Reis und Öl, mehr Pilze. Skyr statt Joghurt und pro Portion ein Spiegelei obendrauf.'),
     'porridge': dict(qty={'oats': 60, 'banana': 80, 'milk': 150, 'skyr': 300, 'walnuts': 0}, add=[('berries', 150, 'g')],
-        note='Weniger Haferflocken, Banane und Milch (mit Wasser auffüllen), dafür mehr Skyr und Beeren. Ohne Walnüsse.'),
-    'gyros-pfanne': dict(qty={'rice': 60, 'chicken': 380}, add=[('lettuce', 150, 'g'), ('tomato', 200, 'g')],
-        note='Weniger Reis, etwas mehr Hähnchen und ein Tomaten-Salat-Bett unter dem Gyros.'),
+        note='Weniger Haferflocken, Banane und Milch, dafür mehr Skyr und Beeren. Ohne Walnüsse.'),
+    'gyros-pfanne': dict(qty={'rice': 60, 'chicken': 380}, add=[('tomato', 300, 'g')],
+        note='Weniger Reis, etwas mehr Hähnchen und ein Bett aus Tomatenscheiben unter dem Gyros.'),
     'beef-brokkoli': dict(qty={'rice': 70, 'honey': 5, 'broccoli': 500, 'beefstrips': 340},
         note='Weniger Reis und Honig, mehr Brokkoli und Fleisch.'),
     'ofenlachs': dict(qty={'salmon': 330, 'potato': 250, 'greenbeans': 400, 'oil': 5},
         note='Halbe Kartoffelmenge, mehr Bohnen, weniger Öl und etwas mehr Lachs.'),
     'linsen-dal': dict(qty={'rice': 0, 'spinach': 250}, add=[('skyr', 200, 'g')],
         note='Ohne Reis, mit mehr Spinat und einem Klecks Skyr (dann nicht mehr vegan). Das Dal ist sättigend genug.'),
-    'overnight-oats': dict(qty={'oats': 60, 'skyr': 400, 'honey': 0, 'chia': 15},
+    'overnight-oats': dict(qty={'oats': 60, 'skyr': 420, 'honey': 0, 'chia': 15},
         note='Weniger Haferflocken, mehr Skyr, ohne Honig – die Beeren bringen genug Süße.'),
     'huettenkaese-ruehrei': dict(qty={'egg': 3, 'bread': 60, 'cottage': 300, 'spinach': 150},
         note='Eine Scheibe Brot statt zwei, ein Ei weniger, dafür mehr Hüttenkäse und Spinat.'),
@@ -286,6 +380,75 @@ LIGHT = {
         note='Weniger Pasta, dafür mehr Hähnchen und Pilze. Die Sauce bleibt echt: etwas weniger Sahne, dafür mehr Brühe und das stärkehaltige Kochwasser – kein Frischkäse-Ersatz.'),
     'gebratener-reis': dict(qty={'rice': 70, 'tofu': 250, 'oil': 8}, add=[('broccoli', 250, 'g')],
         note='Halbe Reismenge, mehr Tofu und klein geschnittener Brokkoli, der mit Karotte und Erbsen in die Pfanne kommt.'),
+    'butter-chicken': dict(qty={'rice': 60, 'chicken': 390}, add=[('cauliflower', 300, 'g')],
+        note='Die Sauce bleibt genau wie im Original, mit echter Butter und Sahne. Gespart wird am Reis. Dafür Blumenkohl in kleinen Röschen, der die 10 Minuten in der Tomatensauce mitgart, und etwas mehr Hähnchen.'),
+    'gefuellte-paprika': dict(qty={'rice': 30, 'beeflean': 420, 'feta': 50},
+        note='Nur ein Drittel Reis in der Füllung, dafür etwas mehr Hack. Sauce wie im Original, echter Feta, nur etwas weniger.'),
+    'linseneintopf': dict(qty={'lentilsbrown': 125, 'potato': 80, 'smokedtofu': 265, 'leek': 250},
+        note='Deutlich weniger Kartoffeln und etwas weniger Linsen, dafür mehr Lauch und Räuchertofu. Brühe, Senf und Essig bleiben gleich.'),
+    'ofen-frittata': dict(qty={'potato': 130, 'cottage': 250, 'feta': 60, 'spinach': 200}, add=[('zucchini', 250, 'g')],
+        note='Ein Drittel der Kartoffeln, dafür Zucchiniwürfel, die von Anfang an mit in die Auflaufform kommen. Echter Feta, nur etwas weniger.'),
+    'haehnchen-tajine': dict(qty={'couscous': 50, 'chicken': 410, 'apricot': 35, 'carrot': 350},
+        note='Weniger Couscous und ein paar Aprikosen weniger, dafür mehr Karotten und Hähnchen. Die Schmorsauce bleibt unverändert.'),
+}
+
+
+# Kochschritte, die in der Leicht-Version anders lauten (Schrittnummer -> Text). Alles andere gilt für beide.
+# Mengen in ml und g rechnet die App auf die Portionen um; sie beziehen sich hier auf baseServings.
+LIGHT_STEPS = {
+    'kokos-tofu': {3: 'Gemüse, Kokosmilch und 240 ml Wasser zugeben. 8–10 Minuten köcheln lassen, bis das Gemüse gar ist.'},
+    'tomaten-tofu-pasta': {
+        1: 'Linsennudeln nach Packungsangabe in Salzwasser kochen, sie brauchen meist nur 6–8 Minuten. Eine Tasse Kochwasser auffangen.',
+        4: 'Tomaten und Kräuter einrühren, 8 Minuten köcheln. Linsennudeln untermischen, mit Kochwasser lockern und würzen.'},
+    'carbonara': {
+        1: 'Zucchini in feine Streifen schneiden. Pasta in leicht gesalzenem Wasser kochen und die Zucchini die letzten 2 Minuten mitgaren. Gewürfelten Guanciale ohne zusätzliches Öl langsam knusprig auslassen.',
+        3: 'Pasta und Zucchini zum Guanciale geben. Pfanne vom Herd nehmen und kurz abkühlen lassen.'},
+    'burrito-bowl': {
+        1: 'Reis nach Packungsangabe garen. Bohnen abspülen.',
+        2: 'Zwiebel würfeln, Tofu zerbröseln. Beides mit den Gewürzen im Öl 6 Minuten knusprig braten. Bohnen und 50 ml Wasser zugeben und 3 Minuten erwärmen.',
+        3: 'Tomaten und Avocado würfeln. Skyr mit Zitronensaft und Salz verrühren.',
+        4: 'Reis, Tofu-Bohnen und Gemüse anrichten, mit dem Skyr servieren.'},
+    'chicken-potato': {4: 'Knoblauch hacken und mit Skyr verrühren. Als Dip dazugeben.'},
+    'ofengnocchi': {2: 'Gnocchi ungekocht mit abgetropften Kichererbsen, Gemüse, Öl, Kräutern und Pfeffer auf dem Blech mischen.'},
+    'chili': {
+        1: 'Zwiebel, Knoblauch und Paprika würfeln. Linsen abspülen.',
+        4: 'Abgespülte Bohnen und Mais zugeben, 5 Minuten erwärmen. Würzen und mit einem großen Klecks Skyr servieren.'},
+    'linsen-bolognese': {
+        1: 'Zwiebel, Knoblauch, Karotten und Zucchini fein würfeln, Linsen abspülen.',
+        2: 'Zwiebel, Karotten und Zucchini im Öl 5 Minuten anschwitzen. Knoblauch und Kräuter kurz mitbraten.',
+        4: 'Linsennudeln parallel garen. Sauce würzen und mit den Nudeln servieren.'},
+    'couscous-bowl': {
+        3: 'Zitronensaft, Öl, Kräuter und Salz zu einem Dressing verrühren. Etwas davon mit Skyr und einem Schluck Wasser zu einem Dip glatt rühren.',
+        4: 'Alles bis auf den Dip mischen und abschmecken. Dip dazu servieren, zum Mitnehmen getrennt einpacken und kalt stellen.'},
+    'doener-bowl': {3: 'Salat waschen, Gemüse schneiden. Skyr mit gehacktem Knoblauch verrühren.'},
+    'teriyaki-lachs': {3: 'Lachs im Öl je nach Dicke 4–5 Minuten pro Seite durchgaren. Sauce zugeben und 2–3 Minuten sanft einkochen, bis sie glänzt.'},
+    'shakshuka': {2: 'Knoblauch und Gewürze kurz mitrösten, Tomaten zugeben und 10 Minuten köcheln. Körnigen Frischkäse unterrühren.'},
+    'pesto-orzo': {
+        1: 'Hähnchen klein würfeln und in einer beschichteten Pfanne ohne Öl 5 Minuten anbraten. Knoblauch hacken, Tomaten halbieren, Zucchini würfeln.',
+        2: 'Knoblauch und Orzo kurz mitbraten, Tomaten, Zucchini, Salz und 300 ml Wasser zugeben.'},
+    'chicken-wrap': {
+        3: 'Tortillas nach Packungsangabe erwärmen und mit Skyr bestreichen.',
+        4: 'Füllung verteilen, Seiten einklappen und eng aufrollen. Pro Portion einen Wrap servieren, den restlichen Salat dazu.'},
+    'pilz-reis': {4: 'Reis unterheben. Vom Herd nehmen, Skyr und Kräuter unterrühren und würzen. Pro Portion ein Ei in einer beschichteten Pfanne als Spiegelei braten und daraufsetzen.'},
+    'porridge': {
+        1: 'Haferflocken mit Milch und 120 ml Wasser zum Köcheln bringen.',
+        4: 'Auf Schalen verteilen, mit Skyr, Beeren und übriger Banane servieren.'},
+    'gyros-pfanne': {
+        2: 'Paprika und Zwiebel in Streifen, Tomaten in Scheiben schneiden. Gurke grob raspeln, kräftig ausdrücken und mit Skyr, einer gepressten Knoblauchzehe und etwas Salz verrühren.',
+        4: 'Gemüse und restlichen Knoblauch im übrigen Öl 4 Minuten braten. Hähnchen zurückgeben, auf den Tomaten anrichten und mit Reis und Tzatziki servieren.'},
+    'linsen-dal': {
+        1: 'Zwiebel und Knoblauch fein hacken, Linsen abspülen.',
+        4: 'Spinat unterrühren und zusammenfallen lassen. Salzen und mit einem Klecks Skyr servieren.'},
+    'overnight-oats': {4: 'Morgens den restlichen Skyr daraufgeben. Bei Bedarf mit etwas Milch lockern.'},
+    'protein-pancakes': {1: 'Haferflocken, Banane, Eier, 150 g vom Skyr, Backpulver und Zimt im Mixer oder mit dem Pürierstab zu einem glatten Teig verarbeiten. 5 Minuten quellen lassen.'},
+    'fruehstueckswrap': {
+        3: 'Tortilla in einer trockenen Pfanne 30 Sekunden pro Seite erwärmen und halbieren.',
+        4: 'Pro Portion eine Hälfte zur Tüte falten und mit Rührei, Tomaten und Hüttenkäse füllen. Den Rest daneben anrichten.'},
+    'gebratener-reis': {
+        1: 'Den Reis am besten schon am Vortag garen und kalt stellen. Tofu zerbröseln, Karotte und Brokkoli klein schneiden, Frühlingszwiebeln in Ringe schneiden.',
+        2: 'Tofu in der Hälfte des Öls 5 Minuten knusprig braten. Karotte, Brokkoli, Erbsen und das Weiße der Frühlingszwiebeln 5 Minuten mitbraten.'},
+    'butter-chicken': {4: 'Blumenkohl in kleine Röschen teilen und mit Tomaten und 100 ml Wasser zugeben. Zugedeckt 10–12 Minuten köcheln, bis er gar ist.'},
+    'ofen-frittata': {1: 'Ofen auf 200 °C Ober-/Unterhitze vorheizen. Kartoffeln und Zucchini in 1 cm kleine Würfel, Paprika und Zwiebel in Streifen schneiden. Mit Öl, Kräutern und der Hälfte des Salzes in einer großen Auflaufform mischen und 20 Minuten backen.'},
 }
 
 
@@ -330,6 +493,7 @@ def apply_light(r, ops):
     return out
 
 
+LIGHT_SUBSTITUTES = {'creamlight', 'fetalight', 'coconutlight'}
 errors = []
 print(f"{'Rezept':24} {'kcal':>9} {'Prot':>9} {'KH':>9} {'Fett':>9}")
 for r in recipes:
@@ -341,12 +505,20 @@ for r in recipes:
     li = apply_light(r, ops)
     r['light'] = {'ingredients': li, 'note': ops['note'],
                   'vegan': r['diet'] == 'vegetarisch' and not any(i['foodId'] in ANIMAL for i in li)}
+    ls = LIGHT_STEPS.get(r['id'])
+    if ls:
+        assert all(1 <= n <= len(r['steps']) for n in ls), (r['id'], 'Schrittnummer')
+        r['light']['steps'] = [ls.get(n, t) for n, t in enumerate(r['steps'], 1)]
     a, b = nutr(r, r['ingredients']), nutr(r, li)
     print(f"{r['id']:24} {a['kcal']:4.0f}>{b['kcal']:4.0f} {a['protein']:4.0f}>{b['protein']:4.0f} {a['carbs']:4.0f}>{b['carbs']:4.0f} {a['fat']:4.0f}>{b['fat']:4.0f}")
     if b['kcal'] > a['kcal'] * 0.9: errors.append(f"{r['id']}: kcal nur {b['kcal']/a['kcal']:.0%}")
-    if b['protein'] < a['protein'] - 0.5: errors.append(f"{r['id']}: Protein sinkt")
+    if b['protein'] < a['protein']: errors.append(f"{r['id']}: Protein sinkt")
     if b['carbs'] > a['carbs'] * 0.75: errors.append(f"{r['id']}: KH nur {b['carbs']/a['carbs']:.0%}")
     assert len(r['ingredients']) <= 12, r['id']
+    assert len(li) <= 12, (r['id'], 'Leicht-Version über 12 Zutaten')
+    if r['addedAt'] >= '2026-12-01':
+        # Leicht-Versionen sparen an Menge und Beilage, nie an der Soße und nie über fettreduzierten Ersatz
+        assert not {i['foodId'] for i in li} & LIGHT_SUBSTITUTES, (r['id'], 'fettreduzierter Ersatz')
 
 # Kategorien automatisch prüfen (gleiche Definition wie in der App)
 for r in recipes:
@@ -355,9 +527,18 @@ for r in recipes:
     if 'carbs' in r['tags'] and n['carbs'] < 75: r['tags'].remove('carbs')
     if 'schnell' in r['tags'] and r['activeMinutes'] > 15: errors.append(f"{r['id']}: schnell, aber {r['activeMinutes']} min aktiv")
 
+# Solange ein Foto fehlt, zeigt die App den Platzhalter. Datei ablegen, Build starten, fertig.
+missing = []
+for r in recipes:
+    if not (ROOT / r['image']).exists():
+        missing.append(r['image'])
+        r['image'] = 'assets/platzhalter.svg'
+
 out = {'schemaVersion': 2, 'foods': foods, 'recipes': recipes,
        'nutritionNote': src['nutritionNote']}
 (ROOT / 'catalog.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
 print(len(recipes), 'Rezepte,', len(foods), 'Zutaten')
+if missing:
+    print('Foto fehlt noch (Platzhalter aktiv):', ', '.join(missing))
 if errors:
     print('\nHINWEISE:\n' + '\n'.join(errors))

@@ -13,7 +13,8 @@ sw = f"""// Automatisch erzeugt von tools/build_sw.py – nicht von Hand bearbei
 const CACHE = 'tischzeit-{version}';
 const ASSETS = {json.dumps(assets)};
 const STATIC = /\\.(webp|png|svg|woff)$/;
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())));
+// no-cache: beim Server nachfragen, sonst landen geänderte Bilder mit gleichem Namen veraltet im neuen Cache
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, {{ cache: 'no-cache' }})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('tischzeit-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {{
   const url = new URL(e.request.url);

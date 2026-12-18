@@ -1,8 +1,11 @@
-// Reine Logik ohne DOM – testbar mit node (tools/test-core.mjs)
+// Reine Logik ohne DOM
 
-export const VERSION = '2.2.0';
+export const VERSION = '3.0.0';
 export const groups = ['Obst & Gemüse', 'Kühlregal', 'Fleisch / Protein', 'Trockenwaren', 'Gewürze', 'Sonstiges'];
 export const units = ['g', 'kg', 'ml', 'l', 'Stück', 'Zehe', 'Bund', 'Packung', 'EL', 'TL'];
+
+// Ab diesem Datum gilt ein Rezept als neu (Reihe „Neu dabei“ und Filter „Neu“)
+export const NEW_SINCE = '2026-12-01';
 
 export const tags = {
   kraft: 'Nach Krafttraining', lauf: 'Nach dem Lauf', vor: 'Vor dem Training', recovery: 'Ruhetag',
@@ -44,8 +47,12 @@ export const weekdays = [[1, 'Montag'], [2, 'Dienstag'], [3, 'Mittwoch'], [4, 'D
 export const fresh = () => ({
   version: 2, theme: 'system', lightMode: false, rhythm: { ...defaultRhythm }, override: null,
   favorites: [], pantry: ['salt', 'blackpepper', 'oil', 'herbs', 'paprika', 'cumin', 'curry', 'cinnamon'], history: {}, plan: [], checks: {}, extras: [], weekStarted: Date.now(),
-  custom: {}
+  custom: {}, hidden: []
 });
+
+// Ausgeblendete Rezepte fehlen überall, wo etwas vorgeschlagen oder ausgewählt wird. Daten dazu bleiben erhalten.
+export const isHidden = (state, id) => state.hidden.includes(id);
+export const visible = (recipes, state) => recipes.filter(r => !isHidden(state, r.id));
 
 export const norm = s => String(s).trim().toLocaleLowerCase('de').replace(/\s+/g, ' ');
 
@@ -76,6 +83,12 @@ export function base(q, u) {
 export const ingredientsOf = (r, variant) => (variant === 'light' && r.light ? r.light.ingredients : r.ingredients);
 export const scaled = (r, variant, servings) =>
   ingredientsOf(r, variant).map(i => ({ ...i, quantity: i.quantity * servings / r.baseServings }));
+
+// Kochschritte je Version; ml- und g-Angaben im Text werden auf die Portionen umgerechnet
+export const scaleText = (text, r, servings) =>
+  text.replace(/(\d+) (ml|g)(?![\wäöüß])/g, (_, n, u) => qty(Number(n) * servings / r.baseServings, u) + '\u00A0' + u);
+export const stepsOf = (r, variant, servings) =>
+  ((variant === 'light' && r.light?.steps) || r.steps).map(t => scaleText(t, r, servings));
 
 export function nutrients(r, foods, variant = 'normal') {
   const n = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
@@ -177,18 +190,55 @@ export function preferredVariant(state, type) {
   return dayTypes[type]?.fuel ? 'normal' : 'light';
 }
 
-export function matches(r, filters, state) {
+const dietFilters = ['vegan', 'vegetarisch', 'fleisch', 'lachs'];
+// Ernährungsfilter gelten untereinander als „oder“ (Fleisch + Lachs = beides), alle anderen als „und“
+export function matches(r, filters, state, variant = 'normal') {
+  const diets = filters.filter(t => dietFilters.includes(t)), isVegan = dietLabel(r, variant) === 'Vegan';
+  if (diets.length && !diets.some(t => t === 'vegan' ? isVegan : r.diet === t)) return false;
   return filters.every(t => {
+    if (dietFilters.includes(t)) return true;
     if (t === 'favoriten') return state.favorites.includes(r.id);
-    if (t === 'neu') return r.addedAt >= '2026-11-01';
+    if (t === 'neu') return r.addedAt >= NEW_SINCE;
     if (t === 'quick') return r.totalMinutes <= 20;
     if (t === 'prep') return r.mealPrep;
-    if (t === 'vegan') return r.vegan;
-    if (t === 'vegetarisch') return r.diet === 'vegetarisch';
-    if (t === 'fleisch' || t === 'lachs') return r.diet === t;
     if (t === 'fruehstueck') return r.meal === 'fruehstueck';
     return r.tags.includes(t);
   });
+}
+
+// ---------- Suche: Umlaute, Schreibweisen, gängige Synonyme und kleine Tippfehler
+const fold = t => norm(t).replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const loose = t => t.replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
+const synonyms = {
+  moehre: 'karotte', moehren: 'karotte', hackfleisch: 'hack', huhn: 'haehnchen', huehnchen: 'haehnchen', chicken: 'haehnchen',
+  eier: 'ei', nudel: 'pasta', nudeln: 'pasta', porree: 'lauch', huettenkaese: 'koerniger',
+  champignon: 'pilze', champignons: 'pilze', rind: 'rinder', rindfleisch: 'rinder', fisch: 'lachs', haferflocke: 'hafer', fische: 'lachs'
+};
+function near(a, b) { // höchstens ein Buchstabe anders, zu viel oder zu wenig
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, diff = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++diff > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return diff + (a.length - i) + (b.length - j) <= 1;
+}
+export function searchText(r, foods) {
+  const ids = [...r.ingredients, ...(r.light?.ingredients || [])].map(i => foods[i.foodId].name);
+  return fold([r.title, r.description, ...ids].join(' ')).split(/[^a-z0-9]+/).filter(Boolean);
+}
+// fuzzy: zusätzlich ein Tippfehler je Wort, nur sinnvoll, wenn die genaue Suche nichts findet
+export function searchHit(words, query, fuzzy = false) {
+  return fold(query).split(/[^a-z0-9]+/).filter(Boolean).every(raw => [raw, synonyms[raw]].filter(Boolean).some(q => {
+    const l = loose(q);
+    return words.some(w => {
+      if (q.length <= 2) return w === q || (q === 'ei' && w === 'eier');
+      const lw = loose(w);
+      if (lw.startsWith(l) || (l.length >= 4 && lw.includes(l) && !(l === 'lauch' && lw.startsWith('knob')))) return true;
+      return fuzzy && l.length >= 5 && l[0] === lw[0] && (near(l, lw) || near(l, lw.slice(0, l.length)));
+    });
+  }));
 }
 
 // Tagesvorschlag: deterministisch pro Tag, bevorzugt passende Tags, lange nicht Gekochtes und Favoriten
@@ -224,15 +274,16 @@ export function shoppingLines(state, recipeMap, foods) {
       if (!line.sources.includes(r.title)) line.sources.push(r.title);
     }
   }
-  const lines = [...map.values()].map(l => ({ ...l, quantity: Math.round(l.quantity * 1000) / 1000, checked: (state.checks[l.key] ?? -1) >= l.quantity - 1e-6 }));
+  const lines = [...map.values()].map(l => ({ ...l, quantity: Math.round(l.quantity * 1000) / 1000, checked: (state.checks[l.key] ?? -1) >= l.quantity - 1e-6, had: state.checks[l.key] || 0 }));
   for (const e of state.extras) lines.push({ ...e, key: 'x:' + e.id, extra: true, sources: [], pantry: false });
   return lines;
 }
 
-// Erste Zahl bzw. Obergrenze einer Spanne in Minuten, z. B. "8–10 Minuten" -> 10
-export function stepMinutes(text) {
-  const m = text.match(/(\d+)(?:\s*[–-]\s*(\d+))?\s*Min/);
-  return m ? Number(m[2] || m[1]) : null;
+// Alle Garzeiten eines Schritts in Minuten, bei Spannen die Obergrenze: "3 Minuten … 8–10 Minuten" -> [3, 10]
+export function stepTimers(text) {
+  const out = [];
+  for (const m of text.matchAll(/(\d+)(?:\s*[–-]\s*(\d+))?\s*Min(?:uten|ute|\.)?(?!\s*kürzer)(?![a-zäöü])/g)) out.push(Number(m[2] || m[1]));
+  return [...new Set(out)];
 }
 
 // ---------- Zustand prüfen / migrieren (v1-Backup der Android-App oder v2)
@@ -245,6 +296,7 @@ export function normalize(raw, foods, recipeIds) {
   if (['light', 'dark', 'system'].includes(raw.theme)) s.theme = raw.theme;
   const list = (v, ok) => Array.isArray(v) ? [...new Set(v.filter(x => isStr(x) && ok(x)))] : [];
   s.favorites = list(raw.favorites, x => ids.has(x));
+  s.hidden = list(raw.hidden, x => ids.has(x));
   if (Array.isArray(raw.pantry)) s.pantry = list(raw.pantry, x => !!foods[x]);
   if (raw.history && typeof raw.history === 'object' && !Array.isArray(raw.history))
     for (const [k, h] of Object.entries(raw.history))

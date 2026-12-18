@@ -4,9 +4,11 @@ import { icon } from './icons.js';
 
 const app = document.querySelector('#app'), dialog = document.querySelector('#dialog');
 let catalog, foods, recipes, R = {}, B = {}, baseRecipes = [], state, ed = null;
-let route = 'home', current = null, servings = 2, variant = 'normal', query = '', filters = [], sort = 'suggest', seed = 0;
-let queue = Promise.resolve(), toastTimer, lastFocus, pendingRestore, undoState = null, installEvent = null, hideDone = false;
+let route = 'home', current = null, servings = 2, variant = 'normal', query = '', filters = [], sort = 'suggest', heroId = null, heroSeen = new Set();
+let queue = Promise.resolve(), toastTimer, lastFocus, pendingRestore, pendingTimer = null, undoState = null, entry = null, installEvent = null, hideDone = false;
 let cook = null, timer = null, wakeLock = null;
+const memory = new Map(); // je Verlaufseintrag: Scrollposition und Auswahl im Rezept, damit „Zurück“ dort landet, wo man war
+const PLACEHOLDER = 'assets/platzhalter.svg';
 
 // ---------------------------------------------------------------- Helfer
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -20,6 +22,7 @@ const planned = id => state.plan.find(p => p.recipeId === id && !p.cooked);
 const openPlan = () => state.plan.filter(p => !p.cooked);
 const lines = () => C.shoppingLines(state, R, foods);
 const openLines = () => lines().filter(l => !l.checked && !l.pantry).length;
+const shown = () => C.visible(recipes, state);
 const kcalFmt = n => new Intl.NumberFormat('de-DE').format(num(n));
 
 function toast(text, undo = false) {
@@ -33,7 +36,7 @@ function toast(text, undo = false) {
 function theme() {
   const dark = state.theme === 'dark' || (state.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#141a16' : '#f6f5ee';
+  document.querySelector('meta[name="theme-color"]').content = ['recipe', 'cook'].includes(route) ? (dark ? '#1b1314' : '#efe7db') : dark ? '#4d1524' : '#6e1f33';
 }
 
 function change(fn, { redraw = true, undo = false } = {}) {
@@ -43,7 +46,9 @@ function change(fn, { redraw = true, undo = false } = {}) {
     await write(next);
     state = next;
     rebuild();
+    // Rückgängig stellt den ganzen Stand wieder her. Kommt danach noch eine Änderung, würde sie mit verschwinden – dann lieber kein Rückgängig mehr.
     if (undo) undoState = before;
+    else if (undoState) { undoState = null; document.querySelector('#toast').classList.remove('show'); }
     theme();
     if (redraw) render();
     return true;
@@ -60,11 +65,21 @@ function rebuild() {
   if (cook) cook.recipe = R[cook.recipe.id];
 }
 
-function go(hash) { if (location.hash === '#' + hash) routing(); else location.hash = hash; }
+const goBack = fallback => { if (history.length > 1) history.back(); else go(fallback); };
+function go(hash) { if (location.hash === '#' + hash) { memory.delete(entry); entry = null; routing(); } else location.hash = hash; }
+
+function replaceRoute(hash) { remember(); entry = null; history.replaceState(null, '', '#' + hash); routing(); }
+function remember() {
+  if (entry) memory.set(entry, { y: scrollY, rails: [...app.querySelectorAll('.horizontal')].map(x => x.scrollLeft), pick: route === 'recipe' && current ? { servings, variant } : null });
+}
 
 function routing() {
   if (!state) return; // Hash-Wechsel während des Starts – boot() ruft routing() selbst auf
+  remember();
   close();
+  let back = null;
+  if (history.state?.entry) { entry = history.state.entry; back = memory.get(entry) || null; }
+  else { entry = crypto.randomUUID(); history.replaceState({ entry }, ''); }
   const [path, qs = ''] = location.hash.slice(1).split('?');
   const parts = (path || 'home').split('/'), params = new URLSearchParams(qs);
   current = null;
@@ -73,6 +88,7 @@ function routing() {
     const p = planned(current.id);
     servings = p ? p.servings : current.baseServings;
     variant = p ? p.variant : prefVariant();
+    if (back?.pick) ({ servings, variant } = back.pick);
     route = 'recipe';
   } else if (parts[0] === 'cook' && R[parts[1]]) {
     const p = state.plan.find(x => x.id === params.get('p'));
@@ -85,8 +101,11 @@ function routing() {
   } else {
     route = ['home', 'recipes', 'week', 'shopping', 'settings', 'pantry'].includes(parts[0]) ? parts[0] : 'home';
   }
+  if (route === 'home' && !back && heroId && planned(heroId)) heroId = null;
   if (route === 'cook') lockScreen(); else releaseScreen();
   render(true);
+  theme();
+  if (back) { scrollTo(0, back.y); app.querySelectorAll('.horizontal').forEach((x, n) => { x.scrollLeft = back.rails[n] || 0; }); }
 }
 
 // ---------------------------------------------------------------- Bausteine
@@ -94,6 +113,9 @@ const top = (backTo = '') => `<header class="topbar">${backTo
   ? b('nav', '', 'back', 'icon-button', did(backTo) + ' aria-label="Zurück"')
   : `<a class="brand" href="#home"><img src="assets/mark.svg" width="30" height="30" alt="">tischzeit</a>`}
   ${route === 'settings' ? '' : b('nav', '', 'settings', 'icon-button', did('settings') + ' aria-label="Einstellungen"')}</header>`;
+// Weinroter Kopfbereich aller Hauptseiten
+const band = (title, { text = '', pre = '', extra = '', backTo = '', cls = '' } = {}) =>
+  `<div class="band ${cls}">${top(backTo)}<div class="band-head">${pre ? `<p>${pre}</p>` : ''}<h1>${title}</h1>${text ? `<p>${text}</p>` : ''}</div>${extra}</div>`;
 
 function nav() {
   const badge = n => n ? `<span class="badge">${n}</span>` : '';
@@ -115,14 +137,14 @@ function card(r, { hero = false } = {}) {
       <div class="card-image"><img src="${r.image}" alt="" ${hero ? 'fetchpriority="high"' : 'loading="lazy"'}>
         ${dietTag(r, v)}${v === 'light' ? `<span class="light-tag">${icon('feather')}Leicht</span>` : ''}</div>
       <div class="card-body">
-        ${hero ? `<p class="eyebrow">${esc(C.dayTypes[today()].label)} · ${v === 'light' ? 'Leicht-Version' : 'Normale Portion'}</p>` : ''}
         <${H}>${esc(r.title)}</${H}>
         ${hero ? `<p class="description">${esc(r.description)}</p>` : ''}
         <div class="meta"><span>${icon('clock')}${r.totalMinutes} Min.</span><span>${kcalFmt(n.kcal)} kcal</span><span><b>${num(n.protein)} g</b> Protein</span></div>
       </div>
     </a>
     ${b('favorite', '', 'heart', 'favorite ' + (fav ? 'selected' : ''), did(r.id) + ` aria-label="${fav ? 'Favorit entfernen' : 'Als Favorit merken'}: ${esc(r.title)}" aria-pressed="${fav}"`)}
-    ${b('quickadd', '', inPlan ? 'check' : 'plus', 'quick-add ' + (inPlan ? 'in' : ''), did(r.id) + ` aria-label="${inPlan ? 'Schon in deiner Woche' : 'Zur Woche hinzufügen'}: ${esc(r.title)}"`)}
+    ${hero ? `<div class="hero-actions">${inPlan ? b('nav', 'In deiner Woche', 'check', 'primary done', did('week')) : b('quickadd', 'Zur Woche', 'calendar', 'primary', did(r.id))}${b('shuffle', 'Andere Idee', 'shuffle', 'secondary')}</div>`
+    : b('quickadd', '', inPlan ? 'check' : 'plus', 'quick-add ' + (inPlan ? 'in' : ''), did(r.id) + ` aria-pressed="${inPlan}" aria-label="${inPlan ? 'Aus der Woche nehmen' : 'Zur Woche hinzufügen'}: ${esc(r.title)}"`)}
   </article>`;
 }
 
@@ -134,34 +156,42 @@ function rail(title, desc, list, filter = '') {
 }
 
 const empty = (title, text, action = '') => `<div class="empty">${icon('leaf')}<h2>${title}</h2><p>${text}</p>${action}</div>`;
-const heading = (eyebrow, title, text = '') => `<div class="page-heading"><p class="eyebrow">${eyebrow}</p><h1>${title}</h1>${text ? `<p>${text}</p>` : ''}</div>`;
 const thumb = r => `<img class="thumb" src="${r.image}" alt="" loading="lazy">`;
 
 // ---------------------------------------------------------------- Heute
+// Der Vorschlag bleibt stehen, bis man einen anderen will, und wiederholt sich erst, wenn alle dran waren
+function pickHero(mains) {
+  let r = mains.find(x => x.id === heroId);
+  if (!r) {
+    if (mains.every(x => heroSeen.has(x.id))) heroSeen = new Set();
+    r = mains.find(x => !heroSeen.has(x.id));
+  }
+  if (r) { heroId = r.id; heroSeen.add(r.id); }
+  return r;
+}
+
 function home() {
-  const type = today(), t = C.dayTypes[type], rs = C.suggest(recipes, state, seed);
-  const mains = rs.filter(r => r.meal !== 'fruehstueck');
+  const type = today(), t = C.dayTypes[type], all = shown(), rs = C.suggest(all, state);
+  const mains = rs.filter(r => r.meal !== 'fruehstueck'), hero = pickHero(mains);
   const date = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
   const plan = state.plan, cooked = plan.filter(p => p.cooked).length, next = openPlan()[0];
-  const week = plan.length ? `<section class="panel week-peek">
-      <div class="peek-head"><div><p class="eyebrow">Deine Woche</p><h2>${cooked} von ${plan.length} gekocht</h2></div>${b('nav', '', 'arrow', 'round-button', did('week') + ' aria-label="Woche öffnen"')}</div>
-      <div class="dots">${plan.map(p => `<span class="${p.cooked ? 'on' : ''}"></span>`).join('')}</div>
-      ${next ? `<button type="button" class="next-up" data-action="plancook" ${did(next.id)}>${thumb(R[next.recipeId])}<span><small>Als Nächstes</small><b>${esc(R[next.recipeId].title)}</b></span>${icon('chef')}</button>` : `<p class="peek-done">${icon('check')}Alles gekocht. Zeit für eine neue Woche.</p>`}
-    </section>`
-    : `<section class="panel plan-cta"><div>${icon('calendar')}</div><h2>Plane deine Woche</h2><p>Wähle zwei, drei Gerichte. Die Einkaufsliste baut sich daraus von selbst.</p>${b('nav', 'Gerichte auswählen', 'arrow', 'primary', did('recipes'))}</section>`;
-  return `${top()}<main>
-    <div class="welcome"><p class="eyebrow">${date}</p><h1>Was darf’s<br>heute sein?</h1></div>
-    <button type="button" class="day-chip ${t.fuel ? 'fuel' : ''}" data-action="daypick" aria-label="Heute: ${esc(t.label)} – Tagestyp ändern">${icon(t.icon)}<span><b>Heute: ${t.label}${C.isOverridden(state) ? ' <em class="override">angepasst</em>' : ''}</b><small>${state.lightMode ? t.hint : t.note}</small>${state.lightMode ? `<small class="extra">${esc(t.extra)}</small>` : ''}</span>${icon('edit')}</button>
+  const week = next ? `<button type="button" class="week-row" data-action="plancook" ${did(next.id)}>${thumb(R[next.recipeId])}<span><small>Als Nächstes, ${cooked} von ${plan.length} gekocht</small><b>${esc(R[next.recipeId].title)}</b></span><i>${icon('chef')}Kochen</i></button>`
+    : `<button type="button" class="week-row plain" data-action="nav" ${did(plan.length ? 'week' : 'recipes')}>${icon(plan.length ? 'check' : 'calendar')}<span><b>${plan.length ? 'Alles gekocht' : 'Deine Woche ist noch leer'}</b><small>${plan.length ? 'Zeit für eine neue Woche.' : 'Such dir zwei, drei Gerichte aus. Die Einkaufsliste entsteht von selbst.'}</small></span>${icon('chevron')}</button>`;
+  const chip = `<button type="button" class="day-chip" data-action="daypick" aria-label="Heute: ${esc(t.label)} – Tagestyp ändern">${icon(t.icon)}<span><b>${t.label}${C.isOverridden(state) ? ' <em class="override">angepasst</em>' : ''}</b><small>${state.lightMode ? t.hint : t.note}</small>${state.lightMode ? `<small class="extra">${esc(t.extra)}</small>` : ''}</span>${icon('edit')}</button>`;
+  // Reihen sollen sich vorn nicht wiederholen: schon Gezeigtes rutscht nach hinten
+  const seen = new Set(hero ? [hero.id] : []);
+  const row = list => { const out = [...list.filter(r => !seen.has(r.id)), ...list.filter(r => seen.has(r.id))]; out.slice(0, 3).forEach(r => seen.add(r.id)); return out; };
+  const longAgo = all.filter(r => state.history[r.id] && Date.now() - state.history[r.id].lastCooked > 14 * 864e5).sort((a, c) => state.history[a.id].lastCooked - state.history[c.id].lastCooked);
+  return `${band('Was darf’s heute sein?', { pre: date, extra: chip, cls: 'overlap' })}<main class="home">
     ${week}
-    <div class="today-heading"><span class="eyebrow">Heute vielleicht …</span>${b('shuffle', 'Andere Idee', 'shuffle', 'text-button')}</div>
-    ${card(mains[0], { hero: true })}
-    ${rail('Neu dabei', 'Frisch in deinem Rezeptkasten.', rs.filter(r => r.addedAt >= '2026-11-01'), 'neu')}
-    ${rail('Schnell auf dem Tisch', 'Höchstens 20 Minuten.', mains.filter(r => r.totalMinutes <= 20), 'quick')}
-    ${rail('Für die Mittagspause', 'Einmal kochen, zweimal essen.', mains.filter(r => r.mealPrep), 'prep')}
-    ${rail('Deine Favoriten', 'Gerichte, auf die du immer Lust hast.', recipes.filter(r => state.favorites.includes(r.id)), 'favoriten')}
-    ${rail('Frühstück', 'Für den Morgen oder vor dem Lauf.', recipes.filter(r => r.meal === 'fruehstueck'), 'fruehstueck')}
-    ${rail('Lange nicht gekocht', 'Vielleicht mal wieder?', recipes.filter(r => state.history[r.id] && Date.now() - state.history[r.id].lastCooked > 14 * 864e5).sort((a, c) => state.history[a.id].lastCooked - state.history[c.id].lastCooked))}
-    <p class="footnote">${recipes.length} Rezepte · alle mit Leicht-Version · offline nutzbar</p>
+    ${hero ? card(hero, { hero: true }) : empty('Alles ausgeblendet', 'In den Einstellungen holst du Rezepte zurück.', b('nav', 'Zu den Einstellungen', 'arrow', 'primary', did('settings')))}
+    ${rail('Neu dabei', 'Frisch in deinem Rezeptkasten.', row(rs.filter(r => r.addedAt >= C.NEW_SINCE)), 'neu')}
+    ${rail('Schnell auf dem Tisch', 'Höchstens 20 Minuten.', row(mains.filter(r => r.totalMinutes <= 20)), 'quick')}
+    ${rail('Zum Vorkochen', 'Einmal kochen, mehrmals essen.', row(mains.filter(r => r.mealPrep)), 'prep')}
+    ${rail('Deine Favoriten', 'Gerichte, auf die du immer Lust hast.', all.filter(r => state.favorites.includes(r.id)), 'favoriten')}
+    ${rail('Frühstück', 'Für den Morgen oder vor dem Lauf.', all.filter(r => r.meal === 'fruehstueck'), 'fruehstueck')}
+    ${rail('Lange nicht gekocht', 'Vielleicht mal wieder?', longAgo)}
+    <p class="footnote">${all.length} Rezepte, alle mit Leicht-Version${all.length < recipes.length ? `, ${recipes.length - all.length} ausgeblendet` : ''}</p>
   </main>`;
 }
 
@@ -173,26 +203,27 @@ function chips() {
 
 function results() {
   const v = prefVariant(), q = C.norm(query);
-  let list = recipes.filter(r => C.matches(r, filters, state) &&
-    (!q || C.norm(r.title + ' ' + r.description + ' ' + r.ingredients.map(i => foods[i.foodId].name).join(' ')).includes(q)));
+  const pool = shown().filter(r => C.matches(r, filters, state, v)), hit = fuzzy => pool.filter(r => C.searchHit(C.searchText(r, foods), q, fuzzy));
+  let list = q ? hit(false) : pool;
+  if (q && !list.length) list = hit(true);
   const nu = r => C.nutrients(r, foods, v);
   if (sort === 'kcal') list.sort((a, c) => nu(a).kcal - nu(c).kcal);
   else if (sort === 'protein') list.sort((a, c) => nu(c).protein - nu(a).protein);
   else if (sort === 'time') list.sort((a, c) => a.totalMinutes - c.totalMinutes);
   else list = C.suggest(list, state, 0);
-  return `<div class="result-bar"><p class="result-count">${list.length} ${list.length === 1 ? 'Gericht' : 'Gerichte'}${v === 'light' ? ' · Werte der Leicht-Version' : ''}</p>
+  return `<div class="result-bar"><p class="result-count">${list.length} ${list.length === 1 ? 'Gericht' : 'Gerichte'}${v === 'light' ? ', Werte der Leicht-Version' : ''}</p>
     <label class="sort">${icon('shuffle')}<select id="sort" aria-label="Sortierung">${[['suggest', 'Passend'], ['kcal', 'Wenig kcal'], ['protein', 'Viel Protein'], ['time', 'Schnellste']].map(([id, l]) => `<option value="${id}" ${sort === id ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
     ${list.length ? `<div class="grid">${list.map(r => card(r)).join('')}</div>` : empty('Nichts gefunden', 'Wähle weniger Filter oder einen anderen Suchbegriff.', b('reset', 'Zurücksetzen', 'close', 'secondary'))}`;
 }
 
-const allRecipes = () => `${top()}<main>${heading('Dein Rezeptkasten', 'Worauf hast du Lust?')}
+const allRecipes = () => `${band('Worauf hast du Lust?', { cls: 'overlap' })}<main>
   <label class="search-box">${icon('search')}<input id="search" type="search" value="${esc(query)}" aria-label="Gericht oder Zutat suchen" placeholder="Gericht oder Zutat suchen" autocomplete="off"></label>
   <div id="filters">${chips()}</div><div id="results">${results()}</div></main>`;
 
 // ---------------------------------------------------------------- Rezeptdetail
 function detail() {
   const r = current, n = C.nutrients(r, foods, variant), nn = C.nutrients(r, foods, 'normal'), nl = C.nutrients(r, foods, 'light');
-  const h = state.history[r.id], p = planned(r.id), light = variant === 'light';
+  const h = state.history[r.id], p = planned(r.id), light = variant === 'light', hidden = C.isHidden(state, r.id);
   const changes = new Map(), mine = C.isMine(r, variant);
   if (light) for (const i of r.light.ingredients) {
     const o = r.ingredients.find(x => x.foodId === i.foodId);
@@ -200,28 +231,29 @@ function detail() {
   }
   const own = mine ? C.mineChanges(C.ingredientsOf(r, variant), C.ingredientsOf(B[r.id], variant)) : null;
   const delta = k => light && num(nl[k] - nn[k]) !== 0 ? `<em>${num(nl[k] - nn[k]) > 0 ? '+' : ''}${num(nl[k] - nn[k])}</em>` : '';
-  const steps = r.steps.map(s => s.replace(/(\d+) ml/g, (_, x) => C.qty(Number(x) * servings / r.baseServings, 'ml') + ' ml'));
+  const steps = C.stepsOf(r, variant, servings);
   const dt = C.dayTypes[today()];
   return `<main class="detail">
     <div class="detail-photo"><img src="${r.image}" alt="${esc(r.title)}">
-      <div class="detail-controls">${b('back', '', 'back', 'glass', 'aria-label="Zurück"')}${b('favorite', '', 'heart', 'glass ' + (state.favorites.includes(r.id) ? 'selected' : ''), did(r.id) + ` aria-label="Favorit" aria-pressed="${state.favorites.includes(r.id)}"`)}</div></div>
-    <div class="detail-body">
-      <p class="eyebrow">${C.dietLabel(r, variant)} · ${r.meal === 'fruehstueck' ? 'Frühstück' : r.difficulty}${r.mealPrep ? ' · Meal Prep' : ''}</p>
+      <div class="detail-controls">${b('back', '', 'back', 'glass', 'aria-label="Zurück"')}<span>${b(hidden ? 'unhide' : 'hide', '', hidden ? 'eye' : 'eyeoff', 'glass', did(r.id) + ` aria-label="${hidden ? 'Rezept wieder einblenden' : 'Rezept ausblenden'}"`)}${b('favorite', '', 'heart', 'glass ' + (state.favorites.includes(r.id) ? 'selected' : ''), did(r.id) + ` aria-label="Favorit" aria-pressed="${state.favorites.includes(r.id)}"`)}</span></div></div>
+    <div class="detail-title">
       <h1>${esc(r.title)}</h1>
-      <p class="lead">${esc(r.description)}</p>
-      <div class="facts"><div>${icon('clock')}<b>${r.totalMinutes} Min.</b><span>gesamt</span></div><div>${icon('pot')}<b>${r.activeMinutes} Min.</b><span>aktiv</span></div><div>${icon('box')}<b>${r.mealPrep ? 'Ja' : 'Lieber frisch'}</b><span>Meal Prep</span></div></div>
-
+      <p>${esc(r.description)}</p>
+      <ul class="facts"><li>${icon('clock')}${r.totalMinutes} Min.${r.activeMinutes < r.totalMinutes ? `, ${r.activeMinutes} aktiv` : ''}</li><li>${icon(r.diet === 'vegetarisch' ? 'leaf' : 'pot')}${C.dietLabel(r, variant)}</li><li>${icon('box')}${r.mealPrep ? 'Gut zum Vorkochen' : 'Lieber frisch'}</li></ul>
+    </div>
+    <div class="detail-body">
+      ${hidden ? `<p class="hint">${icon('eyeoff')}Ausgeblendet: erscheint nicht in Übersicht, Vorschlägen und Wochenplanung.</p>` : ''}
       <div class="variant-switch" role="group" aria-label="Version">
-        ${b('variant', `<b>Normal</b><small>${kcalFmt(nn.kcal)} kcal · ${num(nn.protein)} g P</small>`, '', !light ? 'on' : '', did('normal') + ` aria-pressed="${!light}"`)}
-        ${b('variant', `<b>${icon('feather')}Leicht</b><small>${kcalFmt(nl.kcal)} kcal · ${num(nl.protein)} g P</small>`, '', light ? 'on' : '', did('light') + ` aria-pressed="${light}"`)}
+        ${b('variant', `<b>Normal</b><small>${kcalFmt(nn.kcal)} kcal, ${num(nn.protein)} g Protein</small>`, '', !light ? 'on' : '', did('normal') + ` aria-pressed="${!light}"`)}
+        ${b('variant', `<b>${icon('feather')}Leicht</b><small>${kcalFmt(nl.kcal)} kcal, ${num(nl.protein)} g Protein</small>`, '', light ? 'on' : '', did('light') + ` aria-pressed="${light}"`)}
       </div>
       ${state.lightMode && dt.fuel && !light ? `<p class="hint">${icon(dt.icon)}${esc(dt.hint)}</p>` : ''}
 
       <div class="nutrition ${light ? 'is-light' : ''}">${[['kcal', 'kcal', ''], ['protein', 'Protein', 'g'], ['carbs', 'Kohlenh.', 'g'], ['fat', 'Fett', 'g']].map(([k, l, u]) =>
         `<div><b>${num(n[k])}<small>${u ? ' ' + u : ''}</small></b><span>${l}</span>${delta(k)}</div>`).join('')}</div>
-      <p class="footnote left">pro Portion, gerundet · <button type="button" class="link" data-action="explain">Wie gerechnet?</button></p>
+      <p class="footnote left">Pro Portion, gerundet. <button type="button" class="link" data-action="explain">Wie gerechnet?</button></p>
 
-      ${light ? `<section class="light-box">${icon('feather')}<div><h3>Das ist anders</h3><p>${esc(r.light.note)}</p>
+      ${light ? `<section class="light-box">${icon('feather')}<div><h3>Das ist anders</h3><p>${esc(C.scaleText(r.light.note, r, servings))}</p>
         <div class="change-chips">${C.lightChanges(r, foods).map(c => `<span class="${c.type}">${esc(c.text)}</span>`).join('')}</div></div></section>` : ''}
 
       <section><div class="section-heading"><h2>Zutaten${mine ? ' <em class="mine-tag">Deine Version</em>' : ''}</h2><div class="stepper">${b('minus', '', 'minus', 'icon-button', 'aria-label="Weniger Portionen" ' + (servings === 1 ? 'disabled' : ''))}<span aria-live="polite"><b>${servings}</b> ${servings === 1 ? 'Portion' : 'Portionen'}</span>${b('plus', '', 'plus', 'icon-button', 'aria-label="Mehr Portionen" ' + (servings === 12 ? 'disabled' : ''))}</div></div>
@@ -232,15 +264,15 @@ function detail() {
         ${own?.removed.length ? `<p class="removed-note">Weggelassen: ${own.removed.map(id => esc(foods[id].name)).join(', ')}</p>` : ''}
         ${b('customize', mine ? 'Deine Version bearbeiten' : 'Mengen & Zutaten anpassen', 'edit', 'text-button customize')}</section>
 
-      <section><h2>So geht’s</h2>${light ? `<p class="step-note">${icon('feather')}Leicht-Version: ${esc(r.light.note)}</p>` : ''}
+      <section><h2>So geht’s</h2>
         <ol class="steps">${steps.map((s, i) => `<li><span>${i + 1}</span><p>${esc(s)}</p></li>`).join('')}</ol></section>
 
       <section class="why">${icon('leaf')}<div><h3>Warum passt das?</h3><p>${esc(r.why)}</p></div></section>
       <section class="tip"><h3>Kleiner Tipp</h3><p>${esc(r.tip)}</p>${r.mealPrep ? '<p>Für später: zügig abkühlen, abgedeckt kalt stellen und innerhalb von 3 Tagen essen. Reis besonders schnell kühlen.</p>' : ''}</section>
-      ${h ? `<p class="footnote">${h.count}× gekocht · zuletzt ${new Date(h.lastCooked).toLocaleDateString('de-DE')}</p>` : ''}
-      <p class="footnote">Illustration · Serviervorschlag</p>
+      ${h ? `<p class="footnote">${h.count}× gekocht, zuletzt am ${new Date(h.lastCooked).toLocaleDateString('de-DE')}</p>` : ''}
+      <p class="footnote">${r.image === PLACEHOLDER ? 'Foto folgt' : 'KI-Foto, Serviervorschlag'}</p>
     </div>
-    <div class="add-bar">${b('startcook', 'Kochen', 'chef', 'secondary')}${p
+    <div class="add-bar">${b('startcook', 'Kochen', 'chef', 'secondary')}${hidden && !p ? b('unhide', 'Wieder einblenden', 'eye', 'primary', did(r.id)) : p
       ? b('addweek', p.servings === servings && p.variant === variant ? 'In deiner Woche' : 'Woche aktualisieren', p.servings === servings && p.variant === variant ? 'check' : 'calendar', 'primary ' + (p.servings === servings && p.variant === variant ? 'done' : ''))
       : b('addweek', 'Zur Woche', 'calendar', 'primary')}</div>
   </main>`;
@@ -258,7 +290,7 @@ function week() {
   const row = p => {
     const r = R[p.recipeId], n = C.nutrients(r, foods, p.variant);
     return `<article class="plan-card ${p.cooked ? 'cooked' : ''}">
-      <a href="#recipe/${r.id}" class="plan-main">${thumb(r)}<span><b>${esc(r.title)}</b><small>${kcalFmt(n.kcal)} kcal · ${num(n.protein)} g Protein · ${r.totalMinutes} Min.${C.isMine(r, p.variant) ? ' · deine Version' : ''}</small></span></a>
+      <a href="#recipe/${r.id}" class="plan-main">${thumb(r)}<span><b>${esc(r.title)}</b><small>${kcalFmt(n.kcal)} kcal, ${num(n.protein)} g Protein, ${r.totalMinutes} Min.${C.isMine(r, p.variant) ? ', deine Version' : ''}</small></span></a>
       <div class="plan-tools">
         ${b('planvariant', p.variant === 'light' ? icon('feather') + 'Leicht' : 'Normal', '', 'pill ' + (p.variant === 'light' ? 'light' : ''), did(p.id) + ' aria-label="Version wechseln"')}
         <div class="mini-stepper">${b('planminus', '', 'minus', 'icon-button sm', did(p.id) + ' aria-label="Weniger Portionen" ' + (p.servings === 1 ? 'disabled' : ''))}<span>${p.servings}<small> Port.</small></span>${b('planplus', '', 'plus', 'icon-button sm', did(p.id) + ' aria-label="Mehr Portionen" ' + (p.servings === 12 ? 'disabled' : ''))}</div>
@@ -270,12 +302,12 @@ function week() {
     </article>`;
   };
   const ordered = [...plan.filter(p => !p.cooked), ...plan.filter(p => p.cooked)];
-  return `${top()}<main>${heading('Dein Plan', 'Deine Woche.', plan.length ? `${plan.length} ${plan.length === 1 ? 'Gericht' : 'Gerichte'} · ${portions} Portionen · ${cooked} gekocht` : '')}
+  return `${band('Deine Woche', { text: plan.length ? `${plan.length} ${plan.length === 1 ? 'Gericht' : 'Gerichte'}, ${portions} ${portions === 1 ? 'Portion' : 'Portionen'}, ${cooked} gekocht` : '', cls: plan.length ? 'overlap' : '' })}<main>
     ${plan.length ? `<div class="week-stats"><div><b>${kcalFmt(avg.k)}</b><span>Ø kcal / Portion</span></div><div><b>${num(avg.p)} g</b><span>Ø Protein / Portion</span></div><div><b>${openLines()}</b><span>offen im Einkauf</span></div></div>
       <div class="plan-list">${ordered.map(row).join('')}</div>
       <div class="toolbar stack">${b('nav', 'Gericht hinzufügen', 'plus', 'secondary', did('recipes'))}${b('nav', 'Zur Einkaufsliste', 'bag', 'primary', did('shopping'))}</div>
       ${b('finishweek', 'Woche abschließen & neu starten', 'shuffle', 'text-button center')}`
-    : empty('Noch nichts geplant', 'Tippe bei einem Rezept auf <b>+</b> oder „Zur Woche hinzufügen“. Zwei, drei Gerichte mit je zwei Portionen reichen meistens für die Woche.', b('nav', 'Rezepte entdecken', 'arrow', 'primary', did('recipes')))}
+    : empty('Noch nichts geplant', 'Tippe bei einem Rezept auf <b>+</b> oder „Zur Woche“. Zwei, drei Gerichte mit je zwei Portionen reichen meistens für die Woche.', b('nav', 'Rezepte entdecken', 'arrow', 'primary', did('recipes')))}
   </main>`;
 }
 
@@ -286,17 +318,17 @@ function shopping() {
   const row = l => `<div class="shopping-row ${l.checked ? 'checked' : ''}">
     ${b('checkline', l.checked ? icon('check') : '', '', 'check-button', `data-key="${esc(l.key)}" aria-pressed="${l.checked}" aria-label="${l.checked ? 'Wieder offen' : 'Abhaken'}: ${esc(l.name)}"`)}
     ${l.extra ? `<button type="button" class="item-label" data-action="edititem" ${did(l.id)}><span>${esc(l.name)}</span><small>eigener Artikel</small></button>`
-      : `<div class="item-label"><span>${esc(l.name)}</span><small>${esc(l.sources.join(' · '))}</small></div>`}
-    <b class="amount">${C.amount(l.quantity, l.unit)}</b></div>`;
+      : `<div class="item-label"><span>${esc(l.name)}</span><small>${esc(l.sources.join(', '))}</small>${!l.checked && l.had > 0 ? `<small class="had">${C.amount(l.had, l.unit)} davon schon abgehakt</small>` : ''}</div>`}
+    <b class="amount">${esc(C.amount(l.quantity, l.unit))}</b></div>`;
   const grouped = C.groups.map(g => {
     const items = main.filter(l => l.category === g && !(hideDone && l.checked)).sort((a, c) => Number(a.checked) - Number(c.checked) || a.name.localeCompare(c.name, 'de'));
     return items.length ? `<section class="shopping-group"><h2>${g}<span>${items.filter(i => !i.checked).length}</span></h2><div class="shopping-items">${items.map(row).join('')}</div></section>` : '';
   }).join('');
-  return `${top()}<main>${heading('Alles für deine Woche', 'Dein Einkauf.', main.length ? `${main.length - done} offen · ${done} erledigt` : '')}
+  return `${band('Dein Einkauf', { text: main.length ? `${main.length - done} offen, ${done} erledigt` : '', extra: main.length ? `<progress value="${done}" max="${main.length}" aria-label="Einkaufsfortschritt"></progress>` : '' })}<main>
     ${plan.length ? `<section class="for-dishes"><div class="section-heading"><h2>Für diese Gerichte</h2>${b('nav', 'Bearbeiten', 'edit', 'text-button', did('week'))}</div>
-      <div class="dish-strip">${plan.map(p => `<a class="dish" href="#recipe/${p.recipeId}">${thumb(R[p.recipeId])}<span><b>${esc(R[p.recipeId].title)}</b><small>${p.servings} Port.${p.variant === 'light' ? ' · Leicht' : ''}</small></span></a>`).join('')}</div></section>` : ''}
+      <div class="dish-strip">${plan.map(p => `<a class="dish" href="#recipe/${p.recipeId}">${thumb(R[p.recipeId])}<span><b>${esc(R[p.recipeId].title)}</b><small>${p.servings} ${p.servings === 1 ? 'Portion' : 'Portionen'}${p.variant === 'light' ? ', Leicht' : ''}</small></span></a>`).join('')}</div></section>` : ''}
     <div class="toolbar">${b('newitem', 'Artikel', 'plus', 'secondary')}${main.length ? b('share', 'Teilen', 'share', 'secondary') : ''}${done ? b('hidedone', hideDone ? 'Erledigte zeigen' : 'Erledigte ausblenden', 'check', 'secondary') : ''}</div>
-    ${main.length ? `<progress value="${done}" max="${main.length}" aria-label="Einkaufsfortschritt"></progress>${grouped}` : ''}
+    ${grouped}${main.length && hideDone && done === main.length ? empty('Alles eingekauft', 'Jeder Punkt ist abgehakt. Dann kann gekocht werden.', b('nav', 'Zur Woche', 'arrow', 'primary', did('week'))) : ''}
     ${pantry.length ? `<details class="pantry-lines"><summary>${icon('box')}Vermutlich im Vorrat <span>${pantry.length}</span></summary><div class="shopping-items">${pantry.map(row).join('')}</div><p class="footnote left">Steht in deinen Vorräten. Bei Bedarf trotzdem abhaken oder unter ${b('nav', 'Vorräte', '', 'link', did('pantry'))} ändern.</p></details>` : ''}
     ${!main.length && !pantry.length ? empty(plan.length ? 'Alles erledigt' : 'Noch nichts auf der Liste', plan.length ? 'Für deine Woche ist alles abgehakt.' : 'Plane Gerichte für die Woche – ihre Zutaten landen automatisch hier, zusammengefasst und nach Bereich sortiert.', b('nav', plan.length ? 'Zur Woche' : 'Gerichte auswählen', 'arrow', 'primary', did(plan.length ? 'week' : 'recipes'))) : ''}
     ${state.extras.some(e => e.checked) ? b('cleardone', 'Abgehakte eigene Artikel löschen', 'trash', 'text-button danger center') : ''}
@@ -305,16 +337,14 @@ function shopping() {
 
 // ---------------------------------------------------------------- Kochmodus
 function cookView() {
-  const { recipe: r, step, servings: s, variant: v } = cook, total = r.steps.length;
-  const text = r.steps[step].replace(/(\d+) ml/g, (_, x) => C.qty(Number(x) * s / r.baseServings, 'ml') + ' ml');
-  const mins = C.stepMinutes(text), last = step === total - 1;
+  const { recipe: r, step, servings: s, variant: v } = cook, steps = C.stepsOf(r, v, s), total = steps.length;
+  const text = steps[step], mins = C.stepTimers(text), last = step === total - 1;
   return `<main class="cook">
-    <header class="cook-head">${b('cookclose', '', 'close', 'icon-button', 'aria-label="Kochmodus beenden"')}<div><b>${esc(r.title)}</b><small>${s} ${s === 1 ? 'Portion' : 'Portionen'}${v === 'light' ? ' · Leicht' : ''}</small></div></header>
-    <div class="cook-progress">${r.steps.map((_, i) => `<span class="${i <= step ? 'on' : ''}"></span>`).join('')}</div>
+    <header class="cook-head">${b('cookclose', '', 'close', 'icon-button', 'aria-label="Kochmodus beenden"')}<div><b>${esc(r.title)}</b><small>${s} ${s === 1 ? 'Portion' : 'Portionen'}${v === 'light' ? ', Leicht-Version' : ''}</small></div></header>
+    <div class="cook-progress">${steps.map((_, i) => `<span class="${i <= step ? 'on' : ''}"></span>`).join('')}</div>
     <details class="cook-ingredients"><summary>Zutaten <span>${C.scaled(r, v, s).length}</span></summary><ul class="ingredients">${C.scaled(r, v, s).map(i => `<li><span>${esc(foods[i.foodId].name)}</span><b>${C.amount(i.quantity, i.unit)}</b></li>`).join('')}</ul></details>
-    ${v === 'light' && step === 0 ? `<p class="step-note">${icon('feather')}${esc(r.light.note)}</p>` : ''}
     <section class="cook-step" aria-live="polite"><p class="eyebrow">Schritt ${step + 1} von ${total}</p><p class="cook-text">${esc(text)}</p>
-      ${mins ? b('timerstart', `Timer ${mins} Min.`, 'timer', 'secondary timer-button', `data-min="${mins}"`) : ''}</section>
+      ${mins.length ? `<div class="timer-buttons">${mins.map(m => b('timerstart', `${m} Min.`, 'timer', 'secondary', `data-min="${m}" aria-label="Timer ${m} Minuten starten"`)).join('')}</div>` : ''}</section>
     <div class="cook-nav">${b('cookprev', '', 'back', 'icon-button big', 'aria-label="Vorheriger Schritt" ' + (step === 0 ? 'disabled' : ''))}
       ${last ? b('cookdone', 'Fertig – gekocht', 'check', 'primary') : b('cooknext', 'Weiter', 'arrow', 'primary')}</div>
     <p class="footnote">Bildschirm bleibt an, solange der Kochmodus offen ist.</p>
@@ -326,29 +356,38 @@ async function lockScreen() {
 }
 function releaseScreen() { wakeLock?.release().catch(() => {}); wakeLock = null; }
 
-function startTimer(min, label) {
-  timer = { end: Date.now() + min * 60000, label };
-  tick();
+// Der laufende Timer wird gemerkt, damit er Neuladen und Schließen der App übersteht
+const TIMER_KEY = 'tischzeit-timer';
+function saveTimer() { try { if (timer) localStorage.setItem(TIMER_KEY, JSON.stringify(timer)); else localStorage.removeItem(TIMER_KEY); } catch { /* egal */ } }
+function loadTimer() {
+  try {
+    const t = JSON.parse(localStorage.getItem(TIMER_KEY));
+    if (t && Number.isFinite(t.end) && typeof t.label === 'string' && Date.now() - t.end < 36e5) { timer = { end: t.end, label: t.label, done: !!t.done }; tick(); }
+  } catch { /* egal */ }
 }
+function startTimer(min, label) { timer = { end: Date.now() + min * 60000, label }; saveTimer(); tick(); toast(`Timer läuft: ${min} ${min === 1 ? 'Minute' : 'Minuten'}.`); }
+function stopTimer() { timer = null; saveTimer(); tick(); }
 function tick() {
   const el = document.querySelector('#timer');
-  if (!timer) { el.hidden = true; document.body.classList.remove('has-timer'); return; }
+  el.hidden = !timer;
+  document.body.classList.toggle('has-timer', !!timer);
+  if (!timer) return;
   const left = Math.max(0, timer.end - Date.now()), m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
-  el.hidden = false;
-  document.body.classList.add('has-timer');
-  el.innerHTML = `${icon('timer')}<span><b>${m}:${String(s).padStart(2, '0')}</b><small>${esc(timer.label)}</small></span>${icon('close')}`;
-  if (left <= 0) {
+  if (left <= 0 && !timer.done) {
+    timer.done = true; saveTimer();
+    toast(`Timer abgelaufen: ${timer.label}`);
     navigator.vibrate?.([400, 150, 400, 150, 400]);
     try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.value = 0.15; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.8); } catch { /* egal */ }
-    toast('Timer abgelaufen: ' + timer.label);
-    timer = null; el.hidden = true; document.body.classList.remove('has-timer');
   }
+  el.classList.toggle('done', !!timer.done);
+  el.setAttribute('aria-label', timer.done ? 'Timer abgelaufen, schließen' : 'Timer stoppen');
+  el.innerHTML = `${icon(timer.done ? 'check' : 'timer')}<span><b>${timer.done ? 'Fertig' : `${m}:${String(s).padStart(2, '0')}`}</b><small>${esc(timer.label)}</small></span>${icon('close')}`;
 }
 setInterval(() => timer && tick(), 1000);
 
 // ---------------------------------------------------------------- Einstellungen & Vorräte
 function settings() {
-  return `${top('home')}<main>${heading('Einstellungen', 'Ganz dein Ding.')}
+  return `${band('Einstellungen', { backTo: 'home' })}<main>
     <section class="settings-section"><h2>Abnehmen</h2>
       <label class="switch-row"><span><b>Leicht-Versionen bevorzugen</b><small>Vorschläge, Karten und neue Wochengerichte nutzen die Leicht-Version: weniger kcal und Kohlenhydrate, gleich viel oder mehr Protein. An Lauftagen bleibt es bei der normalen Version – das Defizit gehört auf Ruhe- und Krafttage.</small></span>
         <input type="checkbox" role="switch" id="lightmode" ${state.lightMode ? 'checked' : ''}><span class="switch" aria-hidden="true"></span></label></section>
@@ -359,6 +398,7 @@ function settings() {
     <section class="settings-section"><h2>Deine Küche</h2>
       <button type="button" data-action="nav" data-id="pantry" class="setting-link">${icon('box')}<span><b>Vorräte</b><small>${state.pantry.length} Zutaten als vorhanden markiert</small></span>${icon('chevron')}</button>
       ${mineList()}</section>
+    ${hiddenList()}
     ${installEvent ? `<section class="settings-section"><h2>App</h2>${b('install', 'Auf dem Startbildschirm installieren', 'install', 'secondary wide')}</section>` : ''}
     <section class="settings-section"><h2>Daten sichern</h2><p>Deine Daten liegen nur auf diesem Gerät. Ein Backup brauchst du vor einem Handywechsel oder wenn du Browserdaten löschst. Backups der alten Android-App werden ebenfalls übernommen.</p>
       <div class="toolbar">${b('export', 'Backup speichern', 'download', 'secondary')}${b('import', 'Backup laden', 'upload', 'secondary')}</div>
@@ -367,7 +407,7 @@ function settings() {
       <details><summary>Nährwerte & Kategorien</summary><p>${esc(catalog.nutritionNote)}</p><p>„Proteinreich“ heißt mindestens 30 g Protein pro Portion, „Wenig Aufwand“ höchstens 15 Minuten aktive Arbeit. Die Kategorien sind Orientierung, kein Ernährungsplan.</p></details>
       <details><summary>Wie funktioniert die Leicht-Version?</summary><p>Jedes Rezept hat eine zweite Zutatenliste: meist weniger Reis, Pasta oder Kartoffeln, mehr Gemüse und eine Proteinquelle mehr oder eine magerere. Nährwerte werden für beide Versionen getrennt berechnet.</p><p>Beim Abnehmen mit viel Ausdauertraining gilt: Defizit an ruhigen Tagen, nicht vor oder nach den Schlüsseleinheiten.</p></details>
       <details><summary>Privatsphäre</summary><p>Kein Konto, keine Analytics, keine Werbung. Rezepte und Bilder sind öffentlich auf GitHub; deine Einträge (Plan, Einkauf, Favoriten, Vorräte) liegen nur lokal im Browser dieses Geräts.</p></details></section>
-    <div class="about"><img src="assets/mark.svg" width="48" height="48" alt=""><b>Tischzeit</b><span>Version ${C.VERSION} · ${recipes.length} Rezepte</span></div>
+    <div class="about"><img src="assets/mark.svg" width="48" height="48" alt=""><b>Tischzeit</b><span>Version ${C.VERSION}, ${recipes.length} Rezepte</span></div>
   </main>`;
 }
 
@@ -378,7 +418,15 @@ function mineList() {
     `<a class="setting-link" href="#recipe/${id}">${thumb(R[id])}<span><b>${esc(R[id].title)}</b><small>${[c.normal && 'Normal', c.light && 'Leicht'].filter(Boolean).join(' & ')} angepasst</small></span>${icon('chevron')}</a>`).join('')}</div>`;
 }
 
-const pantry = () => `${top('settings')}<main>${heading('Ein Blick in den Schrank', 'Vorräte.', 'Markierte Zutaten erscheinen im Einkauf unter „Vermutlich im Vorrat“ statt in der Hauptliste.')}
+function hiddenList() {
+  const list = state.hidden.filter(id => R[id]);
+  return `<section class="settings-section" id="hidden"><h2>Ausgeblendete Rezepte</h2>${list.length
+    ? `<div class="hidden-list">${list.map(id => `<div class="setting-link"><a href="#recipe/${id}">${thumb(R[id])}<span><b>${esc(R[id].title)}</b></span></a>${b('unhide', 'Einblenden', '', 'text-button', did(id) + ` aria-label="Wieder einblenden: ${esc(R[id].title)}"`)}</div>`).join('')}</div>${list.length > 1 ? b('unhideall', 'Alle wieder einblenden', 'eye', 'text-button center') : ''}`
+    : `<p>Noch keine. Im Rezept blendest du mit ${icon('eyeoff')} aus, was du nicht magst. Hier holst du es zurück.</p>`}</section>`;
+}
+
+const pantry = () => `${band('Vorräte', { backTo: 'settings' })}<main>
+  <p class="intro-text">Markierte Zutaten stehen im Einkauf unter „Vermutlich im Vorrat“ statt in der Hauptliste.</p>
   ${C.groups.map(g => {
     const list = Object.values(foods).filter(f => f.category === g).sort((a, c) => a.name.localeCompare(c.name, 'de'));
     return list.length ? `<section class="pantry-group"><h2>${g}</h2>${list.map(f => `<label class="switch-row"><span>${esc(f.name)}</span><input type="checkbox" role="switch" data-pantry="${f.id}" ${state.pantry.includes(f.id) ? 'checked' : ''}><span class="switch" aria-hidden="true"></span></label>`).join('')}</section>` : '';
@@ -386,17 +434,21 @@ const pantry = () => `${top('settings')}<main>${heading('Ein Blick in den Schran
 
 // ---------------------------------------------------------------- Rendern & Dialoge
 function render(reset = false) {
-  const y = scrollY;
+  const y = scrollY, f = document.activeElement?.closest?.('#app [data-action]');
+  const same = f && ['action', 'id', 'key'].filter(k => f.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(f.dataset[k])}"]`).join('');
   const views = { home, recipes: allRecipes, recipe: detail, week, shopping, settings, pantry, cook: cookView };
   app.innerHTML = views[route]() + (['recipe', 'cook'].includes(route) ? '' : nav());
   document.body.dataset.route = route;
   scrollTo(0, reset ? 0 : y);
+  if (!reset && same) app.querySelector(same)?.focus({ preventScroll: true });
   if (reset && route !== 'cook') { const h = app.querySelector('h1'); h?.setAttribute('tabindex', '-1'); h?.focus({ preventScroll: true }); }
 }
 
 function show(html) {
   lastFocus = document.activeElement;
   dialog.innerHTML = `<div class="dialog-head">${b('close', '', 'close', 'icon-button', 'aria-label="Schließen"')}</div>${html}`;
+  const h = dialog.querySelector('h2');
+  if (h) { h.id = 'dialog-title'; dialog.setAttribute('aria-labelledby', 'dialog-title'); }
   dialog.showModal();
 }
 function close() { if (dialog.open) { dialog.close(); lastFocus?.focus?.({ preventScroll: true }); } }
@@ -408,14 +460,14 @@ function dayPicker() {
   const cur = today(), fromRhythm = C.rhythmType(state);
   show(`<h2>Was steht heute an?</h2><p>Gilt nur für heute. Morgen geht es wieder nach deinem Rhythmus.</p>
     <div class="day-options">${Object.entries(C.dayTypes).map(([k, t]) => b('setday',
-      `<span><b>${t.label}${k === fromRhythm ? ' <em class="override plain">laut Rhythmus</em>' : ''}</b><small>${esc(state.lightMode ? (t.fuel ? 'Normale Version' : 'Leicht-Version') + ' · ' + t.extra : t.note)}</small></span>${k === cur ? icon('check') : ''}`,
+      `<span><b>${t.label}${k === fromRhythm ? ' <em class="override plain">laut Rhythmus</em>' : ''}</b><small>${esc(state.lightMode ? (t.fuel ? 'Normale Version. ' : 'Leicht-Version. ') + t.extra : t.note)}</small></span>${k === cur ? icon('check') : ''}`,
       t.icon, 'setting-link day-option ' + (k === cur ? 'on' : '') + (t.fuel ? ' fuel' : ''), did(k) + ` aria-pressed="${k === cur}"`)).join('')}</div>
     ${b('rhythm', 'Wochenrhythmus bearbeiten', 'calendar', 'text-button center')}`);
 }
 
 function itemForm(id) {
   const i = state.extras.find(x => x.id === id);
-  show(`<h2>${i ? 'Artikel bearbeiten' : 'Was fehlt noch?'}</h2><form id="item-form" data-id="${i?.id || ''}">
+  show(`<h2>${i ? 'Artikel bearbeiten' : 'Was fehlt noch?'}</h2><form id="item-form" data-id="${esc(i?.id || '')}">
     <label>Artikel<input name="name" list="food-names" value="${esc(i?.name || '')}" maxlength="100" required autocomplete="off"></label>
     <datalist id="food-names">${Object.values(foods).map(f => `<option value="${esc(f.name)}"></option>`).join('')}</datalist>
     <div class="form-row"><label>Menge<input name="quantity" inputmode="decimal" value="${i ? C.qty(i.quantity) : '1'}" required></label>
@@ -454,7 +506,7 @@ function editorHtml() {
     <p>${light ? 'Leicht-Version' : 'Normale Version'} von <b>${esc(r.title)}</b>. Trag die Mengen ein, die du wirklich nimmst. <b>0</b> lässt eine Zutat weg.</p>
     <div class="ed-portions"><span>Mengen für</span><div class="stepper">${b('edminus', '', 'minus', 'icon-button', 'aria-label="Weniger Portionen" ' + (ed.s === 1 ? 'disabled' : ''))}<span aria-live="polite"><b>${ed.s}</b> ${ed.s === 1 ? 'Portion' : 'Portionen'}</span>${b('edplus', '', 'plus', 'icon-button', 'aria-label="Mehr Portionen" ' + (ed.s === 12 ? 'disabled' : ''))}</div></div>
     <div class="nutrition ed-preview" id="ed-preview" aria-live="polite">${edPreview()}</div>
-    <p class="footnote left">pro Portion · Abweichung zum Original</p>
+    <p class="footnote left">Pro Portion, mit Abweichung zum Original</p>
     <ul class="ed-list">${ed.items.map((i, n) => {
       const f = foods[i.foodId], o = orig.get(i.foodId);
       const val = i.raw !== undefined ? i.raw : i.zero ? '0' : edNum(i.quantity * k);
@@ -495,10 +547,11 @@ async function saveEditor() {
 async function restore(text) {
   try {
     if (text.length > 2e6) throw Error('Datei zu groß');
-    const raw = JSON.parse(text);
+    let raw;
+    try { raw = JSON.parse(text); } catch { throw Error('Die Datei ist kein gültiges Tischzeit-Backup.'); }
     pendingRestore = C.normalize(raw, foods, baseRecipes.map(r => r.id));
     const v1 = (raw.state || raw).version === 1, nc = Object.keys(pendingRestore.custom).length;
-    show(`<h2>Backup übernehmen?</h2><p>${pendingRestore.favorites.length} Favoriten, ${pendingRestore.plan.length} Wochengerichte, ${pendingRestore.extras.length} eigene Einkaufsartikel, ${Object.keys(pendingRestore.history).length} gekochte Rezepte${nc ? `, ${nc} angepasste ${nc === 1 ? 'Rezept' : 'Rezepte'}` : ''}.</p>
+    show(`<h2>Backup übernehmen?</h2><p>${pendingRestore.favorites.length} Favoriten, ${pendingRestore.plan.length} Wochengerichte, ${pendingRestore.extras.length} eigene Einkaufsartikel, ${pendingRestore.hidden.length} ausgeblendete Rezepte, ${Object.keys(pendingRestore.history).length} gekochte Rezepte${nc ? `, ${nc} ${nc === 1 ? 'angepasstes Rezept' : 'angepasste Rezepte'}` : ''}.</p>
       ${v1 ? '<p>Backup der alten Android-App: „Später kochen“ wird zu Favoriten, die alte Einkaufsliste zu eigenen Artikeln.</p>' : ''}<p>Deine aktuellen Einträge werden ersetzt.</p>
       <div class="toolbar">${b('close', 'Abbrechen', '', 'secondary')}${b('restore', 'Übernehmen', 'check', 'primary')}</div>`);
   } catch (e) { toast('Backup nicht geladen: ' + e.message); }
@@ -509,6 +562,17 @@ function addToWeek(id, s, v) {
     const p = st.plan.find(x => x.recipeId === id && !x.cooked);
     if (p) { p.servings = s; p.variant = v; } else st.plan.push({ id: crypto.randomUUID(), recipeId: id, servings: s, variant: v, cooked: false, addedAt: Date.now() });
   }, { undo: true });
+}
+
+async function hideRecipe(id, fromWeek) {
+  close();
+  const leave = route === 'recipe' && current?.id === id;
+  if (!await change(s => {
+    s.hidden = [...new Set([...s.hidden, id])];
+    if (fromWeek) s.plan = s.plan.filter(p => p.recipeId !== id || p.cooked);
+  }, { undo: true })) return;
+  toast(fromWeek ? 'Ausgeblendet und aus der Woche genommen.' : 'Rezept ausgeblendet.', true);
+  if (leave) goBack('recipes');
 }
 
 function setCooked(st, planId, on) {
@@ -534,7 +598,7 @@ document.addEventListener('click', async e => {
   if (!el || el.disabled) return;
   const a = el.dataset.action, id = el.dataset.id;
   if (a === 'nav') go(id);
-  else if (a === 'back') { if (history.length > 1) history.back(); else go('recipes'); }
+  else if (a === 'back') goBack('recipes');
   else if (a === 'filter') { filters = [id]; query = ''; go('recipes'); }
   else if (a === 'clear' || a === 'togglefilter') {
     filters = a === 'clear' ? [] : filters.includes(id) ? filters.filter(t => t !== id) : [...filters, id];
@@ -544,13 +608,22 @@ document.addEventListener('click', async e => {
     document.querySelector('#results').innerHTML = results();
   }
   else if (a === 'reset') { filters = []; query = ''; render(); }
-  else if (a === 'shuffle') { seed++; render(); }
+  else if (a === 'shuffle') { heroId = null; render(); }
   else if (a === 'favorite') {
     const on = !state.favorites.includes(id);
     if (await change(s => { s.favorites = on ? [...s.favorites, id] : s.favorites.filter(x => x !== id); })) toast(on ? 'Als Favorit gemerkt.' : 'Aus Favoriten entfernt.');
   }
+  else if (a === 'hide') {
+    if (planned(id)) confirmBox('Rezept ausblenden?', `${esc(R[id].title)} steht noch in deiner Woche. Favorit, eigene Version und Kochverlauf bleiben gespeichert.`, 'hide-confirm', id, '<label class="include"><input type="checkbox" id="hide-week" checked>Auch aus der Woche nehmen</label>');
+    else await hideRecipe(id, false);
+  }
+  else if (a === 'hide-confirm') await hideRecipe(id, !!document.querySelector('#hide-week')?.checked);
+  else if (a === 'unhide' || a === 'unhideall') {
+    if (await change(s => { s.hidden = a === 'unhideall' ? [] : s.hidden.filter(x => x !== id); }, { undo: true })) toast(a === 'unhideall' ? 'Alle Rezepte sind wieder da.' : `${R[id].title} ist wieder da.`, true);
+  }
   else if (a === 'quickadd') {
-    if (planned(id)) { go('week'); return; }
+    const open = planned(id);
+    if (open) { if (await change(s => { s.plan = s.plan.filter(x => x.id !== open.id); }, { undo: true })) toast(`${R[id].title} aus der Woche genommen.`, true); return; }
     if (await addToWeek(id, R[id].baseServings, prefVariant())) toast(`${R[id].title} ist in deiner Woche.`, true);
   }
   else if (a === 'undo') { if (undoState) { const prev = undoState; undoState = null; await change(s => { for (const k of Object.keys(s)) delete s[k]; Object.assign(s, structuredClone(prev)); }); document.querySelector('#toast').classList.remove('show'); } }
@@ -566,12 +639,14 @@ document.addEventListener('click', async e => {
   else if (a === 'explain') show(`<h2>Wie werden die Werte berechnet?</h2><p>${esc(catalog.nutritionNote)}</p><table><thead><tr><th>Zutat</th><th>kcal / Portion</th></tr></thead><tbody>${C.ingredientsOf(current, variant).map(i => { const f = foods[i.foodId]; return `<tr><td>${esc(f.name)}</td><td>${num(f.per100g.kcal * C.base(i.quantity, i.unit).quantity * f.gramsPerUnit / 100 / current.baseServings)}</td></tr>`; }).join('')}</tbody></table>`);
   else if (a === 'planplus' || a === 'planminus') await change(s => { const p = s.plan.find(x => x.id === id); p.servings = Math.max(1, Math.min(12, p.servings + (a === 'planplus' ? 1 : -1))); });
   else if (a === 'planvariant') await change(s => { const p = s.plan.find(x => x.id === id); p.variant = p.variant === 'light' ? 'normal' : 'light'; });
-  else if (a === 'plancooked') { const on = !state.plan.find(x => x.id === id).cooked; if (await change(s => setCooked(s, id, on), { undo: true }) && on) toast('Gekocht – guten Appetit!', true); }
+  else if (a === 'plancooked') { const on = !state.plan.find(x => x.id === id).cooked; if (await change(s => setCooked(s, id, on), { undo: true })) toast(on ? 'Gekocht – guten Appetit!' : 'Wieder als offen markiert.', true); }
   else if (a === 'planremove') { const t = R[state.plan.find(x => x.id === id).recipeId].title; if (await change(s => { s.plan = s.plan.filter(x => x.id !== id); }, { undo: true })) toast(`${t} entfernt.`, true); }
-  else if (a === 'finishweek') confirmBox('Woche abschließen?', 'Gekochte Gerichte verlassen den Plan, die Häkchen im Einkauf werden zurückgesetzt und abgehakte eigene Artikel gelöscht.', 'finishweek-confirm', '', state.plan.some(p => !p.cooked) ? '<label class="include"><input type="checkbox" id="keep-open" checked>Nicht gekochte Gerichte behalten</label>' : '');
+  else if (a === 'finishweek') confirmBox('Woche abschließen?', 'Gekochte Gerichte verlassen den Plan, ihre Häkchen im Einkauf werden zurückgesetzt und abgehakte eigene Artikel gelöscht.', 'finishweek-confirm', '', state.plan.some(p => !p.cooked) ? '<label class="include"><input type="checkbox" id="keep-open" checked>Nicht gekochte Gerichte behalten</label>' : '');
   else if (a === 'finishweek-confirm') {
     const keep = !!document.querySelector('#keep-open')?.checked; close();
-    if (await change(s => { s.plan = keep ? s.plan.filter(p => !p.cooked) : []; s.checks = {}; s.extras = s.extras.filter(x => !x.checked); s.weekStarted = Date.now(); }, { undo: true })) toast('Neue Woche gestartet.', true);
+    // Was für behaltene Gerichte schon eingekauft ist, bleibt abgehakt, aber nur in der Menge, die sie brauchen
+    const needed = new Map(keep ? lines().filter(l => !l.extra).map(l => [l.key, l.quantity]) : []);
+    if (await change(s => { s.plan = keep ? s.plan.filter(p => !p.cooked) : []; s.checks = Object.fromEntries(Object.entries(s.checks).filter(([k]) => needed.has(k)).map(([k, v]) => [k, Math.min(v, needed.get(k))])); s.extras = s.extras.filter(x => !x.checked); s.weekStarted = Date.now(); }, { undo: true })) toast('Neue Woche gestartet.', true);
   }
   else if (a === 'checkline') {
     const key = el.dataset.key, l = lines().find(x => x.key === key);
@@ -600,6 +675,7 @@ document.addEventListener('click', async e => {
   else if (a === 'setday') {
     close();
     const back = id === C.rhythmType(state);
+    heroId = null; heroSeen = new Set();
     if (await change(s => { s.override = back ? null : { date: C.dateKey(), type: id }; }))
       toast(back ? 'Heute wieder wie im Rhythmus.' : `Heute: ${C.dayTypes[id].label}. Gilt nur für heute.`);
   }
@@ -615,17 +691,22 @@ document.addEventListener('click', async e => {
   }
   else if (a === 'import') document.querySelector('#import-file').click();
   else if (a === 'restore') { close(); const next = pendingRestore; pendingRestore = null; if (await change(s => { for (const k of Object.keys(s)) delete s[k]; Object.assign(s, next); })) toast('Backup übernommen.'); }
-  else if (a === 'cookclose') { if (history.length > 1) history.back(); else go('week'); }
-  else if (a === 'cookprev' || a === 'cooknext') { cook.step = Math.max(0, Math.min(cook.recipe.steps.length - 1, cook.step + (a === 'cooknext' ? 1 : -1))); render(); }
-  else if (a === 'timerstart') { startTimer(Number(el.dataset.min), `Schritt ${cook.step + 1}`); toast(`Timer läuft: ${el.dataset.min} Minuten.`); }
-  else if (a === 'timerstop') { timer = null; tick(); }
+  else if (a === 'cookclose') goBack('week');
+  else if (a === 'cookprev' || a === 'cooknext') { cook.step = Math.max(0, Math.min(C.stepsOf(cook.recipe, cook.variant, cook.servings).length - 1, cook.step + (a === 'cooknext' ? 1 : -1))); render(); }
+  else if (a === 'timerstart') {
+    const min = Number(el.dataset.min), label = `Schritt ${cook.step + 1}`;
+    if (timer && !timer.done) { pendingTimer = { min, label }; confirmBox('Laufenden Timer ersetzen?', `Für „${esc(timer.label)}“ läuft noch ein Timer.`, 'timerreplace'); }
+    else startTimer(min, label);
+  }
+  else if (a === 'timerreplace') { close(); if (pendingTimer) startTimer(pendingTimer.min, pendingTimer.label); pendingTimer = null; }
+  else if (a === 'timerstop') { close(); stopTimer(); }
   else if (a === 'cookdone') {
     const c = cook;
     await change(s => {
       if (c.planId) setCooked(s, c.planId, true);
       else s.history[c.recipe.id] = { count: (s.history[c.recipe.id]?.count || 0) + 1, lastCooked: Date.now() };
     }, { redraw: false, undo: true });
-    go(c.planId ? 'week' : 'recipe/' + c.recipe.id);
+    replaceRoute(c.planId ? 'week' : 'recipe/' + c.recipe.id); // ersetzt den Kochmodus im Verlauf, „Zurück“ führt nicht wieder hinein
     toast('Gekocht – guten Appetit!', true);
   }
 });
@@ -690,8 +771,12 @@ document.addEventListener('touchend', e => {
   if (Math.abs(dx) > 60) document.querySelector(`[data-action="${dx < 0 ? 'cooknext' : 'cookprev'}"]`)?.click();
 });
 
-document.querySelector('#timer').addEventListener('click', () => { timer = null; tick(); });
+document.querySelector('#timer').addEventListener('click', () => {
+  if (!timer) return;
+  if (timer.done) stopTimer(); else confirmBox('Timer stoppen?', esc(timer.label), 'timerstop');
+});
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && route === 'cook') lockScreen(); });
+history.scrollRestoration = 'manual';
 window.addEventListener('hashchange', routing);
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (route === 'settings') render(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => state && theme());
@@ -705,7 +790,7 @@ async function boot() {
     state = saved ? C.normalize(saved, foods, baseRecipes.map(r => r.id)) : C.fresh();
     if (!saved || saved.version !== 2) await write(state);
     rebuild();
-    theme(); routing();
+    theme(); routing(); loadTimer();
     navigator.storage?.persist?.().catch(() => {});
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       const had = !!navigator.serviceWorker.controller;
